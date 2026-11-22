@@ -1,0 +1,15 @@
+# Local data and secrets
+data/
+.env
+
+# Python
+.venv/
+__pycache__/
+*.egg-info
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+frontend/dist/
+context
