@@ -6,7 +6,6 @@ Runs `RETRIEVAL_CONFIGS` on the in-corpus test items (resumable), then writes
     uv run --group eval python -m evaluation.run_retrieval [--only a,b] [--skip-extra] [--force]
 """
 
-import argparse
 import logging
 import sys
 from collections.abc import Callable, Sequence
@@ -14,10 +13,11 @@ from pathlib import Path
 
 import pandas
 
+from evaluation import runner, tables
 from evaluation.configs import EXTRA, MINUS_ONE, RETRIEVAL_CONFIGS, RETRIEVAL_K
 from evaluation.metrics import ALL, RECALL_KS, routing_covers, summarise
 from evaluation.records import RetrievalRecord
-from evaluation.runner import load_records, record_path, run_experiment
+from evaluation.runner import run_experiment
 from evaluation.tables import markdown_table
 from evaluation.testset import TestItem, load_testset
 from spec_rag.pipeline import RAGPipeline
@@ -40,54 +40,21 @@ def retrieval_task(
 
 
 def select_configs(only: str | None, skip_extra: bool) -> dict[str, PipelineConfig]:
-    """The configs to run, in RETRIEVAL_CONFIGS order (required first, then the extras)."""
-    names = set(only.split(",")) if only else set(RETRIEVAL_CONFIGS)
-    unknown = names - set(RETRIEVAL_CONFIGS)
-    if unknown:
-        raise SystemExit(f"unknown configs {sorted(unknown)}; known: {list(RETRIEVAL_CONFIGS)}")
-    if skip_extra:
-        names -= EXTRA
-    return {name: cfg for name, cfg in RETRIEVAL_CONFIGS.items() if name in names}
+    """The retrieval configs to run, in RETRIEVAL_CONFIGS order (required, then extras)."""
+    return runner.select_configs(RETRIEVAL_CONFIGS, only, skip_extra, EXTRA)
 
 
 def load_results(out_dir: Path, items: Sequence[TestItem]) -> list[RetrievalRecord]:
-    """Every stored record of the known configs, for the given items (configs in table order)."""
-    ids = [item.id for item in items]
-    records: list[RetrievalRecord] = []
-    for name in RETRIEVAL_CONFIGS:
-        stored = load_records(record_path(out_dir, name), RetrievalRecord)
-        records.extend(stored[i] for i in ids if i in stored)
-    return records
+    """Every stored retrieval record, for the given items (configs in table order)."""
+    return runner.load_results(out_dir, list(RETRIEVAL_CONFIGS), items, RetrievalRecord)
 
 
 # --- Report -----------------------------------------------------------------------------------
 
 
-def describe(cfg: PipelineConfig) -> dict[str, str]:
-    """The ablation columns of a config."""
-    extra = [
-        flag
-        for flag, on in [
-            ("decompose", cfg.decompose),
-            ("parents", cfg.expand_parents),
-            (f"cap {cfg.max_per_section}", cfg.max_per_section is not None),
-        ]
-        if on
-    ]
-    return {
-        "search": cfg.search,
-        "rerank": "✓" if cfg.rerank else "✗",
-        "router": cfg.router,
-        "extra": ", ".join(extra),
-    }
-
-
 def with_descriptions(summary: pandas.DataFrame) -> pandas.DataFrame:
     """The summary with the ablation columns inserted after the config name."""
-    described = pandas.DataFrame([describe(RETRIEVAL_CONFIGS[c]) for c in summary["config"]])
-    return pandas.concat(
-        [summary[["config"]], described, summary.drop(columns="config")], axis=1
-    ).reset_index(drop=True)
+    return tables.with_descriptions(summary, RETRIEVAL_CONFIGS)
 
 
 def _rows(summary: pandas.DataFrame, kind: str) -> pandas.DataFrame:
@@ -221,15 +188,6 @@ def write_reports(records: Sequence[RetrievalRecord], results_dir: Path) -> None
     print(routing_table(records).to_string(index=False))
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Command-line flags."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--only", help="comma-separated config names to run")
-    parser.add_argument("--skip-extra", action="store_true", help="run the required configs only")
-    parser.add_argument("--force", action="store_true", help="recompute the selected configs")
-    return parser.parse_args(argv)
-
-
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the selected configs, then rebuild the reports from every stored record."""
     from spec_rag.container import build_pipeline
@@ -237,7 +195,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     sys.stdout.reconfigure(encoding="utf-8")  # the tables print Δ and → (cp1252 consoles)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    args = parse_args(argv)
+    args = runner.parse_args(__doc__.splitlines()[0], argv)
     configs = select_configs(args.only, args.skip_extra)
     items = [item for item in load_testset() if item.type != "ooc"]
     results_dir = get_settings().results_dir

@@ -5,6 +5,7 @@ the loop, the resume logic and the output files. Each record is appended (and fl
 it is computed: an interrupted run, e.g. on an exhausted API quota, resumes where it stopped.
 """
 
+import argparse
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -80,3 +81,40 @@ def run_experiment(
             path.unlink(missing_ok=True)
         results[name] = _run_config(name, cfg, items, task, path, record_type)
     return results
+
+
+# --- Shared plumbing of the run scripts (run_retrieval, run_generation) ----------------------
+
+
+def select_configs(
+    configs: Mapping[str, PipelineConfig], only: str | None, skip_extra: bool, extra: set[str]
+) -> dict[str, PipelineConfig]:
+    """The configs to run, in `configs` order (required first, then the extras)."""
+    names = set(only.split(",")) if only else set(configs)
+    unknown = names - set(configs)
+    if unknown:
+        raise SystemExit(f"unknown configs {sorted(unknown)}; known: {list(configs)}")
+    if skip_extra:
+        names -= extra
+    return {name: cfg for name, cfg in configs.items() if name in names}
+
+
+def load_results(
+    out_dir: Path, names: Sequence[str], items: Sequence[TestItem], record_type: type[R]
+) -> list[R]:
+    """Every stored record of the named configs, for the given items (configs in `names` order)."""
+    ids = [item.id for item in items]
+    records: list[R] = []
+    for name in names:
+        stored = load_records(record_path(out_dir, name), record_type)
+        records.extend(stored[i] for i in ids if i in stored)
+    return records
+
+
+def parse_args(description: str, argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """The run scripts' flags: --only a,b, --skip-extra, --force."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--only", help="comma-separated config names to run")
+    parser.add_argument("--skip-extra", action="store_true", help="run the required configs only")
+    parser.add_argument("--force", action="store_true", help="recompute the selected configs")
+    return parser.parse_args(argv)
