@@ -3,10 +3,14 @@
 from collections.abc import Mapping
 from typing import Any, Literal, get_args
 
+import httpx
+import openai
+
 from spec_rag.clients.cache import DiskCache
 from spec_rag.clients.cached import CachedChatModel, CachedEmbedder, CachedReranker
 from spec_rag.clients.cloudflare import CloudflareEmbedder, CloudflareReranker, _CloudflareHttp
 from spec_rag.clients.openai_chat import OpenAIChatModel
+from spec_rag.clients.retry import TransientError
 from spec_rag.generation.generator import Generator
 from spec_rag.generation.prompt_strategies import PaperPrompt, PromptStrategy, StrictPrompt
 from spec_rag.indexing.bm25_index import BM25Index
@@ -23,7 +27,10 @@ from spec_rag.retrieval.sources import CandidateSource, DenseSource, LexicalSour
 from spec_rag.schemas import PromptName, RouterName, SearchMode
 from spec_rag.settings import Settings, get_settings
 
-__all__ = ["IndexNotBuiltError", "build_pipeline", "check_registry"]
+__all__ = ["UPSTREAM_ERRORS", "IndexNotBuiltError", "build_pipeline", "check_registry"]
+
+# Failures of the remote model services the adapters call, after their retries are spent.
+UPSTREAM_ERRORS: tuple[type[Exception], ...] = (TransientError, openai.APIError, httpx.HTTPError)
 
 
 def _cloudflare_http(s: Settings) -> _CloudflareHttp:
@@ -129,4 +136,4 @@ def build_pipeline(s: Settings | None = None) -> RAGPipeline:
         rewriters={False: IdentityRewriter(), True: LLMDecomposer(chat)},
         reranker=build_reranker(s),
     )
-    return RAGPipeline(retriever, Generator(chat, prompts))
+    return RAGPipeline(retriever, Generator(chat, prompts), chunks=store)

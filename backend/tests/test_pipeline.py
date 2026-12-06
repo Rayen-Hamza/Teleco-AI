@@ -1,6 +1,7 @@
 """RAGPipeline end to end on fakes only (no container, no adapters: DIP), plus import rules."""
 
 import ast
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from spec_rag.pipeline import RAGPipeline
 from spec_rag.retrieval.retriever import Retriever
 from spec_rag.retrieval.rewriters import IdentityRewriter
 from spec_rag.retrieval.routers import KeywordRouter, NoRouter
-from spec_rag.schemas import REFUSAL, PipelineConfig
+from spec_rag.schemas import REFUSAL, Chunk, PipelineConfig
 
 CHUNKS = [
     make_chunk("24.501:A.1:0", "cause 9 ue identity cannot be derived by the network", parent="A"),
@@ -27,7 +28,7 @@ REPLY = "Cause #9 means UE identity cannot be derived by the network. [TS 24.501
 class Rig:
     """A pipeline built by hand from fakes, the way container.py builds the real one."""
 
-    def __init__(self, dense_ids: list[str]) -> None:
+    def __init__(self, dense_ids: list[str], chunks: Sequence[Chunk] = ()) -> None:
         self.chat = FakeChatModel(default=REPLY)
         source = FakeSource("dense", dense_ids)
         retriever = Retriever(
@@ -38,7 +39,7 @@ class Rig:
             reranker=FakeReranker(),
         )
         generator = Generator(self.chat, {"strict": StrictPrompt(), "paper": PaperPrompt()})
-        self.pipeline = RAGPipeline(retriever, generator)
+        self.pipeline = RAGPipeline(retriever, generator, chunks=chunks)
 
 
 def test_answer_runs_retrieval_then_generation() -> None:
@@ -122,3 +123,8 @@ def test_core_never_compares_the_prompt_name(path: Path) -> None:
         if isinstance(node, ast.Compare):
             for side in (node.left, *node.comparators):
                 assert not (isinstance(side, ast.Attribute) and side.attr == "prompt")
+
+
+def test_chunk_count_delegates_to_the_injected_corpus() -> None:
+    assert Rig([]).pipeline.chunk_count == 0  # none injected
+    assert Rig([], chunks=CHUNKS).pipeline.chunk_count == 3

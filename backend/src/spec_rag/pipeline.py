@@ -1,5 +1,7 @@
 """RAGPipeline (Facade): the single entry point the CLI, the API and the evaluation use."""
 
+from collections.abc import Sized
+
 from spec_rag.generation.generator import Generator
 from spec_rag.retrieval.retriever import Retriever
 from spec_rag.schemas import AnswerResult, PipelineConfig, RetrievalResult
@@ -12,9 +14,15 @@ class IndexNotBuiltError(RuntimeError):
 class RAGPipeline:
     """Retrieval then grounded generation; both collaborators are injected (no settings here)."""
 
-    def __init__(self, retriever: Retriever, generator: Generator) -> None:
+    def __init__(self, retriever: Retriever, generator: Generator, chunks: Sized = ()) -> None:
         self._retriever = retriever
         self._generator = generator
+        self._chunks = chunks
+
+    @property
+    def chunk_count(self) -> int:
+        """Number of chunks in the searched corpus (read-only, for health reporting)."""
+        return len(self._chunks)
 
     def retrieve(self, question: str, cfg: PipelineConfig | None = None) -> RetrievalResult:
         """Return the hits, route and sub-queries for the question."""
