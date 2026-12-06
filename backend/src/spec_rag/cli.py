@@ -6,9 +6,10 @@ from typing import Annotated
 
 import typer
 
-from spec_rag.container import build_index_builder
+from spec_rag.container import IndexNotBuiltError, build_index_builder, build_pipeline
 from spec_rag.ingestion.build import acquire_corpus, build_corpus
 from spec_rag.ingestion.repository import CorpusRepository
+from spec_rag.schemas import Hit, PipelineConfig, PromptName, RouterName, SearchMode
 from spec_rag.settings import CORPUS, get_settings
 
 app = typer.Typer(help="RAG chatbot over 3GPP TS 23.501 and TS 24.501.", no_args_is_help=True)
@@ -58,10 +59,61 @@ def index(
     typer.echo(f"{report} in {time.perf_counter() - start:.1f} s")
 
 
+def _print_hits(hits: list[Hit]) -> None:
+    """Hits in final order (scores only decrease within a spec, so never re-sort them)."""
+    for hit in hits:
+        title = hit.chunk.title[:60]
+        typer.echo(
+            f"  {hit.rank:>2}  {hit.chunk.label:<22} {title:<60} {hit.score:>8.4f}  {hit.stage}"
+        )
+
+
 @app.command()
-def ask(question: Annotated[str, typer.Argument(help="Question in English.")]) -> None:
+def ask(
+    question: Annotated[str, typer.Argument(help="Question in English.")],
+    search: Annotated[SearchMode, typer.Option(help="Candidate sources.")] = "hybrid",
+    rerank: Annotated[bool, typer.Option(help="Cross-encoder reranking.")] = True,
+    router: Annotated[RouterName, typer.Option(help="Spec router.")] = "keyword",
+    decompose: Annotated[bool, typer.Option(help="LLM query decomposition.")] = False,
+    parents: Annotated[bool, typer.Option(help="Add parent-section chunks.")] = False,
+    prompt: Annotated[PromptName, typer.Option(help="Answer prompt.")] = "strict",
+    k: Annotated[int, typer.Option("-k", help="Passages given to the LLM.")] = 6,
+    candidates: Annotated[int, typer.Option(help="Pool size before rerank.")] = 30,
+    retrieve_only: Annotated[bool, typer.Option(help="Skip generation.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the JSON result.")] = False,
+) -> None:
     """Answer one question from the command line."""
-    typer.echo("not implemented (T08)")
+    cfg = PipelineConfig.model_validate(
+        {
+            "search": search,
+            "rerank": rerank,
+            "router": router,
+            "decompose": decompose,
+            "expand_parents": parents,
+            "prompt": prompt,
+            "k": k,
+            "candidates": candidates,
+        }
+    )
+    try:
+        pipeline = build_pipeline()
+    except IndexNotBuiltError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    start = time.perf_counter()
+    result = pipeline.retrieve(question, cfg) if retrieve_only else pipeline.answer(question, cfg)
+    elapsed = time.perf_counter() - start
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+    typer.echo(f"route: {result.route or 'all specs'} | sub-queries: {result.sub_queries}")
+    _print_hits(result.hits)
+    if not retrieve_only:
+        typer.echo(f"\n{result.answer}\n")
+        typer.echo(f"citations: {result.citations} | refused: {result.refused}")
+        if result.invalid_citations:
+            typer.echo(f"INVALID citations: {result.invalid_citations}")
+    typer.echo(f"({elapsed:.1f} s)", err=True)
 
 
 @app.command()
