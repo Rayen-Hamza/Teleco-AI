@@ -643,7 +643,7 @@ and `judge_comparison.md` hold the full detail.
 ## 1. Setup
 
 - **Corpus:** 3GPP TS 23.501 V18.12.0 and TS 24.501 V18.14.0 (Release 18), 2,449 sections,
-  7,595 chunks of at most 200 words.
+  7,689 chunks of at most 200 words.
 - **Test set:** 30 English questions: 20 simple (10 per spec), 7 cross-spec, 3 out-of-corpus.
   Each in-corpus item has gold sections and a reference answer.
 - **Default pipeline (`full`):** LLM spec router (Gemini), hybrid search (bge-m3 dense via

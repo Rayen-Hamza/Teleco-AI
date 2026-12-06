@@ -49,7 +49,7 @@ INSAT RT5 mini-project, *Futurs réseaux mobiles*, 2026/2027.
   23.501 §5.3.2, NAS procedure in 24.501 §5.5.1.2".
 - **Processing:** docx → markdown with pandoc 3.9 (bundled by `pypandoc-binary`), then a
   heading-based parser and a structural chunker. Result: **2,449 sections** (1,079 + 1,370) and
-  **7,595 chunks** (2,849 + 4,746) of at most 200 words. Every chunk carries its spec, version,
+  **7,689 chunks** (2,871 + 4,818) of at most 200 words. Every chunk carries its spec, version,
   release, section number, title and breadcrumb path. The foreword, the table of contents, the
   change-history annex and images are left out (figure captions are kept).
 
@@ -211,7 +211,7 @@ uv sync --group eval
 | Step | Command | What it does / expected output |
 |---|---|---|
 | 1. Download | `uv run spec-rag download` | Fetches both zips from the 3GPP FTP, extracts the docx, converts to `data/md/<code>.md`, checks the version on the cover page. Prints one line per spec with the zip sha256. Skips files already present (`--force` to redo) |
-| 2. Build the corpus | `uv run spec-rag build-corpus` | Parses and chunks into `data/processed/sections.jsonl` and `chunks.jsonl`: `TS 23.501 V18.12.0: 1079 sections -> 2849 chunks …`, `TS 24.501 V18.14.0: 1370 sections -> 4746 chunks …` |
+| 2. Build the corpus | `uv run spec-rag build-corpus` | Parses and chunks into `data/processed/sections.jsonl` and `chunks.jsonl`: `TS 23.501 V18.12.0: 1079 sections -> 2871 chunks …`, `TS 24.501 V18.14.0: 1370 sections -> 4818 chunks …` |
 | 3. Index | `uv run spec-rag index` | Embeds the missing chunks with bge-m3 (Cloudflare) and upserts them into ChromaDB (`data/index/`). The first run sends the whole corpus to Cloudflare; reruns embed nothing |
 | 4. Ask | `uv run spec-rag ask "What does cause #9 mean in 5GMM?"` | Prints the route, the 6 ranked passages, the answer with citations, and the elapsed time |
 | 5. Serve | `uv run spec-rag serve` | FastAPI on <http://127.0.0.1:8000>, interactive docs at <http://127.0.0.1:8000/docs> (`/api/health`, `/api/config`, `/api/ask`) |
