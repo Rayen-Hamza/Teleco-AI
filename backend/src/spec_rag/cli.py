@@ -5,6 +5,7 @@ import time
 from typing import Annotated
 
 import typer
+import uvicorn
 
 from spec_rag.container import IndexNotBuiltError, build_index_builder, build_pipeline
 from spec_rag.ingestion.build import acquire_corpus, build_corpus
@@ -121,6 +122,11 @@ def ask(
 
 
 @app.command()
-def serve() -> None:
-    """Start the FastAPI server."""
-    typer.echo("not implemented (T09)")
+def serve(
+    port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Restart on code changes (dev).")] = False,
+) -> None:
+    """Start the FastAPI server (docs at /docs); the pipeline is built once at startup."""
+    uvicorn.run(
+        "spec_rag.api.app:create_app", factory=True, host="127.0.0.1", port=port, reload=reload
+    )
