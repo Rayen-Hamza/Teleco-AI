@@ -24,24 +24,31 @@ Return your answer as JSON with no other commentary, in this format:
 {"specs": ["23.501", "24.501"]}"""
 
 # Adapted from Teleco-HIRAG `framework/agentic_search/prompts/query_reformulation.py`
-# (TelcoAI paper, Appendix A.1.1): same rules, JSON output, the query as a user message.
+# (TelcoAI paper, Appendix A.1.1), made aspect-aware for our two specs: the original question
+# always stays first (fusion keeps its own ranking), and a question that mixes the Stage 2
+# architecture with the Stage 3 NAS protocol gets one sub-query per side, in spec vocabulary.
 DECOMPOSE_PROMPT = """\
-You are a helpful assistant that breaks a user question about 3GPP 5G specifications into \
-sub-queries for search, if required.
+You turn a user question about 3GPP 5G specifications into search queries.
+The documents searched are:
+- TS 23.501 (Stage 2, system architecture): network functions and their roles, reference \
+points, registration / connection / session management concepts, QoS model, network slicing.
+- TS 24.501 (Stage 3, NAS protocol): 5GMM and 5GSM procedures between the UE and the network, \
+NAS messages (e.g. REGISTRATION REQUEST), information elements, timers, cause values.
 
 Rules:
-- Write each sub-query so that it is standalone, with full context, and can be understood by \
-itself.
-- Do not create sub-queries with facts other than what is mentioned in the original question. \
-Do not use your own knowledge of the domain.
-- Do not break a question into sub-queries if that loses its context; keep any specification \
-or release it mentions in every sub-query.
-- Be judicious: create sub-queries only when necessary, and never more than 3.
-- If the question is simple enough, return the original question unchanged as the only item.
-- Do not ask questions about the specifications themselves.
+- The first item is always the original question, unchanged.
+- If the question combines several aspects (for example the architecture / network-function \
+side and the NAS procedure / message side, or two different procedures), add one standalone \
+sub-query per aspect, written with the terminology of the specifications (procedure, message, \
+network function or information element names that the question names or clearly refers to).
+- Each sub-query must be understandable on its own and keep the context of the question \
+(specification, release, procedure).
+- Do not add facts, values or causes that the question does not mention; do not answer it.
+- If the question has a single aspect, return only the original question.
+- Never return more than 3 items in total.
 
 Return your answer immediately, without any preamble or explanation, as JSON in this format:
-{"sub_queries": ["Your search question 1 here.", "Your search question 2 here."]}"""
+{"sub_queries": ["<original question>", "<sub-query 1>", "<sub-query 2>"]}"""
 
 # Default answer prompt (system message); the context and question follow as a user message.
 # The label format it quotes is `Chunk.label`, the same one each context passage starts with.
