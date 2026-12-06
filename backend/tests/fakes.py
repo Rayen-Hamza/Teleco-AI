@@ -143,3 +143,18 @@ def make_chunk(
         parent=parent,
         text=text,
     )
+
+
+class FakeSource:
+    """CandidateSource returning a fixed id list (filtered to `specs`); records each call."""
+
+    def __init__(self, name: str, chunk_ids: Sequence[str]) -> None:
+        self.name = name
+        self.chunk_ids = list(chunk_ids)
+        self.calls: list[tuple[str, int, list[Spec] | None]] = []
+
+    def search(self, query: str, k: int, specs: Sequence[Spec] | None) -> Ranking:
+        """Return the ids of `specs` in list order, scored 1/rank."""
+        self.calls.append((query, k, None if specs is None else list(specs)))
+        ids = [cid for cid in self.chunk_ids if specs is None or cid.split(":")[0] in specs]
+        return [(cid, 1.0 / rank) for rank, cid in enumerate(ids[: max(k, 0)], start=1)]
