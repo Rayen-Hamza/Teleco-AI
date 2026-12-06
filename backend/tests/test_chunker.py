@@ -135,3 +135,39 @@ def test_invalid_policy_is_rejected(kwargs: dict[str, int]) -> None:
 def test_deterministic() -> None:
     section = make_section("\n\n".join(paragraph(f"p{i}", 90) for i in range(9)))
     assert chunk_section(section) == chunk_section(section)
+
+
+# --- tables -----------------------------------------------------------------------------------
+
+TIMER_HEADER = "| TIMER NUM. | TIMER VALUE | STATE | CAUSE OF START |"
+
+
+def timers_table(n_rows: int) -> str:
+    rows = [TIMER_HEADER]
+    for i in range(n_rows):
+        rows.append(f"| T35{i:02d} | 15s | 5GMM-STATE-{i} | " + " ".join(["start"] * 8) + " |")
+        rows.append(f"| | | 5GMM-STATE-{i}B | " + " ".join(["also"] * 8) + " |")  # continuation
+    return "\n".join(rows)
+
+
+def test_split_table_repeats_caption_and_header_in_every_piece() -> None:
+    caption = "Table 10.2.1: Timers of 5GS mobility management -- UE side"
+    chunks = chunk_section(make_section(f"Intro text.\n\n{caption}\n\n{timers_table(40)}"))
+    table_chunks = [c for c in chunks if "T35" in c.text]
+    assert len(table_chunks) > 2
+    assert all(TIMER_HEADER in c.text for c in table_chunks)
+    assert all(caption in c.text for c in table_chunks[1:])
+    assert all(count_words(c.text) <= MAX_WORDS for c in chunks)
+
+
+def test_row_span_lines_inherit_leading_cells_from_the_row_above() -> None:
+    chunks = chunk_section(make_section(timers_table(40)))
+    text = "\n".join(c.text for c in chunks)
+    assert "| T3507 | 15s | 5GMM-STATE-7B |" in text
+    assert "| | |" not in text
+
+
+def test_header_row_is_never_copied_into_data_rows() -> None:
+    table = "\n".join([TIMER_HEADER, "| | | only state | cause |", "| T3510 | 15s | s | c |"])
+    [chunk] = chunk_section(make_section(table))
+    assert "| | | only state | cause |" in chunk.text

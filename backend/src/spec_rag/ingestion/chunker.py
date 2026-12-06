@@ -14,6 +14,10 @@ MIN_SECTION_WORDS = 3
 # Overlap between consecutive word windows when a single line exceeds `max_words`.
 LINE_WINDOW_OVERLAP = 0.2
 _BLANK_LINE = re.compile(r"\n\s*\n")
+# "Table 10.2.1: Timers of 5GS mobility management -- UE side" (a paragraph of its own).
+_TABLE_CAPTION = re.compile(r"^Table \S+:")
+# A carried table header (caption + header rows) may take at most this share of a chunk.
+MAX_HEADER_SHARE = 1 / 3
 
 
 @dataclass(frozen=True)
@@ -52,11 +56,17 @@ def chunk_section(section: Section, policy: ChunkingPolicy = ChunkingPolicy()) -
             policy.max_words,
         )
     units: list[str] = []
+    caption: str | None = None
     for paragraph in _paragraphs(body):
+        if _is_table(paragraph):
+            paragraph = _fill_row_spans(paragraph)
         if count_words(paragraph) <= policy.max_words:
             units.append(paragraph)
+        elif _is_table(paragraph):
+            units.extend(_split_table(paragraph, caption, policy.max_words))
         else:
             units.extend(_split_long_paragraph(paragraph, policy.max_words))
+        caption = paragraph if _TABLE_CAPTION.match(paragraph) else None
     windows = _pack_paragraphs(units, policy)
     return [_make_chunk(section, i, "\n\n".join(w)) for i, w in enumerate(windows)]
 
@@ -119,6 +129,61 @@ def _split_long_paragraph(paragraph: str, max_words: int) -> list[str]:
     if current:
         pieces.append("\n".join(current))
     return pieces
+
+
+def _is_table(paragraph: str) -> bool:
+    """A paragraph of table rows ("| a | b |"), as left by the parser's table cleaning."""
+    lines = paragraph.splitlines()
+    return len(lines) >= 2 and all(line.lstrip().startswith("|") for line in lines)
+
+
+def _cells(row: str) -> list[str]:
+    """Cell texts of one table row ("| a | | b |" -> ["a", "", "b"])."""
+    inner = row.strip()[1:]
+    inner = inner[:-1] if inner.endswith("|") else inner
+    return [cell.strip() for cell in inner.split("|")]
+
+
+def _header_size(rows: list[str]) -> int:
+    """Number of header rows: the first row plus its continuation lines (empty first cell)."""
+    size = 1
+    while size < len(rows) and not _cells(rows[size])[0]:
+        size += 1
+    return size if size < len(rows) else 1
+
+
+def _fill_row_spans(table: str) -> str:
+    """Copy leading empty cells of a data row from the row above.
+
+    Pandoc spreads one multi-line grid row (or a row-spanning cell) over several lines whose
+    leading cells are empty: "| | | 5GMM-DEREGISTERED | ..." under "| T3502 | 12 min | ...".
+    Filling them keeps each line attached to its timer / IE / message name once split.
+    """
+    rows = table.splitlines()
+    header = _header_size(rows)
+    out = rows[:header]
+    previous: list[str] | None = None
+    for row in rows[header:]:
+        cells = _cells(row)
+        lead = next((i for i, cell in enumerate(cells) if cell), len(cells))
+        if previous is not None and 0 < lead < len(cells) and len(previous) == len(cells):
+            cells = previous[:lead] + cells[lead:]
+            row = "| " + " | ".join(cells) + " |"
+        out.append(row)
+        previous = cells
+    return "\n".join(out)
+
+
+def _split_table(table: str, caption: str | None, max_words: int) -> list[str]:
+    """Split a long table by rows; every piece after the first repeats caption + header rows."""
+    rows = table.splitlines()
+    head = rows[: _header_size(rows)]
+    carried = "\n".join(([caption] if caption else []) + head)
+    if count_words(carried) > max_words * MAX_HEADER_SHARE:  # huge header: plain split
+        return _split_long_paragraph(table, max_words)
+    budget = max_words - count_words(carried)
+    first, *rest = _split_long_paragraph("\n".join(rows[len(head) :]), budget)
+    return ["\n".join(head + [first])] + [f"{carried}\n{piece}" for piece in rest]
 
 
 def _word_windows(line: str, max_words: int) -> list[str]:
