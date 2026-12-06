@@ -22,7 +22,7 @@ spec-rag = "spec_rag.cli:app"
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
-eval = ["pandas", "tabulate", "ragas", "langchain-openai"]
+eval = ["pandas", "tabulate", "ragas>=0.4.4,<0.5", "langchain-openai"]  # ragas API pinned for T14
 
 [build-system]
 requires = ["hatchling"]

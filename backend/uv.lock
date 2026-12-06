@@ -2361,7 +2361,7 @@ dev = [
 eval = [
     { name = "langchain-openai" },
     { name = "pandas" },
-    { name = "ragas" },
+    { name = "ragas", specifier = ">=0.4.4,<0.5" },
     { name = "tabulate" },
 ]
 
