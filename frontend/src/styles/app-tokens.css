@@ -1,0 +1,12 @@
+/* App-level tokens that DESIGN.md (deepseek) does not define. Everything else comes from design-tokens.css. */
+:root {
+  --color-danger: #c2410c;
+  --color-danger-tint: #fdeee6;
+  --font-fallback: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono-fallback: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --outline-glass: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --outline-cobalt: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --shadow-level-1: 0 1px 3px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  --blur-glass: blur(12px);
+  --width-prompt: 880px;
+}
