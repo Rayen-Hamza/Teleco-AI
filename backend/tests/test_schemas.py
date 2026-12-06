@@ -57,6 +57,7 @@ def test_pipeline_config_defaults() -> None:
     assert config.prompt == "strict"
     assert config.k == 6
     assert config.candidates == 30
+    assert config.max_per_section is None
 
 
 def test_pipeline_config_rejects_k_zero() -> None:

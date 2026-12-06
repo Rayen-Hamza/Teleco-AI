@@ -78,6 +78,7 @@ class PipelineConfig(BaseModel):
     prompt: PromptName = "strict"
     k: int = Field(6, ge=1, le=20)  # passages given to the LLM
     candidates: int = Field(30, ge=5, le=100)  # pool size before rerank
+    max_per_section: int | None = Field(None, ge=1)  # chunks per section in top k; None: no cap
 
 
 class Hit(BaseModel):

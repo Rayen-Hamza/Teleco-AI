@@ -208,3 +208,23 @@ def test_retrieval_never_compares_config_strategy_names(path: Path) -> None:
         if isinstance(node, ast.Compare):
             for side in (node.left, *node.comparators):
                 assert not (isinstance(side, ast.Attribute) and side.attr in {"router", "search"})
+
+
+def test_max_per_section_caps_chunks_of_one_section_in_the_top_k() -> None:
+    ids = ["24.501:4.4.2.5:0", "24.501:4.4.2.5:2", "24.501:4.4.2.5:4", "24.501:5.5.1.2:0"]
+    retriever = Retriever(
+        store=ChunkStore([make_chunk(cid, f"text {cid}") for cid in ids]),
+        sources={"dense": (FakeSource("dense", ids),)},
+        routers={"none": NoRouter()},
+        rewriters={False: IdentityRewriter()},
+        reranker=FakeReranker(),
+    )
+    cfg = {"search": "dense", "router": "none", "rerank": False, "k": 3}
+
+    def run(**extra: object) -> list[str]:
+        result = retriever.retrieve("q", PipelineConfig(**cfg, **extra))
+        return [hit.chunk.chunk_id for hit in result.hits]
+
+    assert run(max_per_section=None) == ids[:3]
+    assert run(max_per_section=1) == ["24.501:4.4.2.5:0", "24.501:5.5.1.2:0"]
+    assert run(max_per_section=2) == ["24.501:4.4.2.5:0", "24.501:4.4.2.5:2", "24.501:5.5.1.2:0"]

@@ -79,6 +79,9 @@ def ask(
     prompt: Annotated[PromptName, typer.Option(help="Answer prompt.")] = "strict",
     k: Annotated[int, typer.Option("-k", help="Passages given to the LLM.")] = 6,
     candidates: Annotated[int, typer.Option(help="Pool size before rerank.")] = 30,
+    max_per_section: Annotated[
+        int | None, typer.Option(help="Max chunks per section in the top k (0 = no cap).")
+    ] = 0,
     retrieve_only: Annotated[bool, typer.Option(help="Skip generation.")] = False,
     as_json: Annotated[bool, typer.Option("--json", help="Print the JSON result.")] = False,
 ) -> None:
@@ -93,6 +96,7 @@ def ask(
             "prompt": prompt,
             "k": k,
             "candidates": candidates,
+            "max_per_section": max_per_section or None,
         }
     )
     try:

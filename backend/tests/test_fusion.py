@@ -2,7 +2,7 @@
 
 import pytest
 
-from spec_rag.retrieval.fusion import round_robin, rrf
+from spec_rag.retrieval.fusion import cap_per_group, round_robin, rrf
 
 
 def test_scores_are_summed_reciprocal_ranks() -> None:
@@ -49,3 +49,11 @@ def test_round_robin_edge_cases() -> None:
     assert round_robin([]) == []
     assert round_robin([[], ["b1"]]) == ["b1"]
     assert round_robin([["a1", "a2"]]) == ["a1", "a2"]
+
+
+def test_cap_per_group_keeps_the_first_n_of_each_group_in_order() -> None:
+    items = ["a:0", "a:1", "b:0", "a:2", "b:1", "c:0"]
+    section = lambda cid: cid.split(":")[0]  # noqa: E731
+    assert cap_per_group(items, section, 1) == ["a:0", "b:0", "c:0"]
+    assert cap_per_group(items, section, 2) == ["a:0", "a:1", "b:0", "b:1", "c:0"]
+    assert cap_per_group(items, section, None) == items

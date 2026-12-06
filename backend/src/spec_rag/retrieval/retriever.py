@@ -6,7 +6,7 @@ from typing import Literal
 
 from spec_rag.ports import Ranking, Reranker
 from spec_rag.retrieval.expander import ChunkLookup, expand_parents
-from spec_rag.retrieval.fusion import round_robin, rrf
+from spec_rag.retrieval.fusion import cap_per_group, round_robin, rrf
 from spec_rag.retrieval.rewriters import QueryRewriter
 from spec_rag.retrieval.routers import Router
 from spec_rag.retrieval.sources import CandidateSource, SourceName
@@ -33,7 +33,7 @@ class _Candidate:
 
 
 class Retriever:
-    """Rewrite → route → search → fuse → (expand) → (rerank) → balance specs → top-k hits."""
+    """Rewrite → route → search → fuse → (expand) → (rerank) → (cap/section) → balance → top-k."""
 
     def __init__(
         self,
@@ -57,6 +57,7 @@ class Retriever:
         candidates = self._fuse(rankings, cfg)
         candidates = self._expand(candidates, cfg)
         candidates = self._rerank(question, candidates, cfg)
+        candidates = self._cap(candidates, cfg)
         candidates = self._balance(candidates, route)
         return RetrievalResult(
             hits=self._to_hits(candidates, cfg), route=route, sub_queries=sub_queries
@@ -113,6 +114,12 @@ class Retriever:
             _Candidate(c.chunk_id, s, "rerank") for c, s in zip(candidates, scores, strict=True)
         ]
         return sorted(reranked, key=lambda c: -c.score)
+
+    def _cap(self, candidates: list[_Candidate], cfg: PipelineConfig) -> list[_Candidate]:
+        """At most `cfg.max_per_section` chunks per section (None: no cap), best first."""
+        return cap_per_group(
+            candidates, lambda c: self._store.get(c.chunk_id).section_id, cfg.max_per_section
+        )
 
     def _balance(self, candidates: list[_Candidate], route: list[Spec] | None) -> list[_Candidate]:
         """Interleave the routed specs: the router sets the spec mix, earlier stages the order.

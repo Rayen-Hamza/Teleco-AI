@@ -1,6 +1,6 @@
 """Rank fusion of several candidate rankings."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -30,3 +30,21 @@ def round_robin(groups: Sequence[Sequence[T]]) -> list[T]:
         for group in groups
         if i < len(group)
     ]
+
+
+def cap_per_group(items: Sequence[T], key: Callable[[T], str], cap: int | None) -> list[T]:
+    """Keep at most `cap` items per key, in order (the best ones when `items` is ranked).
+
+    `cap=None` keeps everything. Used to cap chunks per section so a long section matching the
+    question's wording cannot fill the whole top k.
+    """
+    if cap is None:
+        return list(items)
+    seen: dict[str, int] = {}
+    kept = []
+    for item in items:
+        group = key(item)
+        if seen.get(group, 0) < cap:
+            seen[group] = seen.get(group, 0) + 1
+            kept.append(item)
+    return kept
