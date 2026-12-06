@@ -41,7 +41,31 @@ MINUS_ONE: dict[str, str] = {
     "hybrid+rerank": "routing",
 }
 
-GENERATION_CONFIGS: dict[str, PipelineConfig] = {}  # filled by T13
+GENERATION_K = 6  # passages given to the generator (the PipelineConfig default)
+
+
+def _generation(**changes: object) -> PipelineConfig:
+    """A generation config: the default (LLM-routed) pipeline with `changes`, k = GENERATION_K."""
+    return FULL.model_copy(update={"k": GENERATION_K, **changes})
+
+
+# Required rows first (full and one component removed each), then the extras (names in EXTRA).
+GENERATION_CONFIGS: dict[str, PipelineConfig] = {
+    "full": _generation(),
+    "no_hybrid": _generation(search="dense"),
+    "no_rerank": _generation(rerank=False),
+    "no_routing": _generation(router="none"),
+    "paper_prompt": _generation(prompt="paper"),
+    "decompose": _generation(decompose=True),
+    "cap1": _generation(max_per_section=1),
+}
+
+# The generation configs the brief requires to compare against `full`: (name, component removed).
+GENERATION_MINUS_ONE: dict[str, str] = {
+    "no_hybrid": "hybrid search",
+    "no_rerank": "reranker",
+    "no_routing": "routing",
+}
 
 # Non-required configs (retrieval and generation): run after the required ones, skippable.
 EXTRA = {
@@ -54,3 +78,23 @@ EXTRA = {
     "decompose",
     "cap1",
 }
+
+
+def describe(cfg: PipelineConfig) -> dict[str, str]:
+    """The ablation columns of a config (report tables)."""
+    extra = [
+        flag
+        for flag, on in [
+            ("decompose", cfg.decompose),
+            ("parents", cfg.expand_parents),
+            (f"cap {cfg.max_per_section}", cfg.max_per_section is not None),
+            (f"{cfg.prompt} prompt", cfg.prompt != FULL.prompt),
+        ]
+        if on
+    ]
+    return {
+        "search": cfg.search,
+        "rerank": "✓" if cfg.rerank else "✗",
+        "router": cfg.router,
+        "extra": ", ".join(extra),
+    }
