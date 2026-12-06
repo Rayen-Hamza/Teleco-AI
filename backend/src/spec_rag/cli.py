@@ -74,7 +74,7 @@ def ask(
     question: Annotated[str, typer.Argument(help="Question in English.")],
     search: Annotated[SearchMode, typer.Option(help="Candidate sources.")] = "hybrid",
     rerank: Annotated[bool, typer.Option(help="Cross-encoder reranking.")] = True,
-    router: Annotated[RouterName, typer.Option(help="Spec router.")] = "keyword",
+    router: Annotated[RouterName, typer.Option(help="Spec router.")] = "llm",
     decompose: Annotated[bool, typer.Option(help="LLM query decomposition.")] = False,
     parents: Annotated[bool, typer.Option(help="Add parent-section chunks.")] = False,
     prompt: Annotated[PromptName, typer.Option(help="Answer prompt.")] = "strict",

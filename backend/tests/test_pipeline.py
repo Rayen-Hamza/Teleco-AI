@@ -44,7 +44,7 @@ class Rig:
 
 def test_answer_runs_retrieval_then_generation() -> None:
     rig = Rig(["24.501:9.11.3.2:0", "24.501:A.1:0", "23.501:5.3.2:0"])
-    cfg = PipelineConfig(k=2, rerank=False)  # hits keep the source order
+    cfg = PipelineConfig(k=2, rerank=False, router="keyword")  # hits keep the source order
     result = rig.pipeline.answer(QUESTION, cfg)
     assert result.question == QUESTION
     assert result.answer == REPLY

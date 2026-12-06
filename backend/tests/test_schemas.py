@@ -51,7 +51,7 @@ def test_pipeline_config_defaults() -> None:
     config = PipelineConfig()
     assert config.search == "hybrid"
     assert config.rerank is True
-    assert config.router == "keyword"
+    assert config.router == "llm"
     assert config.decompose is False
     assert config.expand_parents is False
     assert config.prompt == "strict"

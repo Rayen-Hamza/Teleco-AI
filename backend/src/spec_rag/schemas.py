@@ -72,7 +72,7 @@ class PipelineConfig(BaseModel):
 
     search: SearchMode = "hybrid"
     rerank: bool = True
-    router: RouterName = "keyword"
+    router: RouterName = "llm"  # best in T12 (R@5 0.802 vs 0.753); falls back to keyword
     decompose: bool = False
     expand_parents: bool = False
     prompt: PromptName = "strict"

@@ -2,14 +2,18 @@
 
 from spec_rag.schemas import PipelineConfig
 
+# The default pipeline (LLM router since T12); the generation configs start from it.
 FULL = PipelineConfig()
 
 RETRIEVAL_K = 10  # hits per question for the retrieval metrics (recall@1..10, MRR@10)
+# The retrieval grid was measured with the keyword router as its "route" setting; pinning it keeps
+# results/retrieval.md reproducible after the default router became "llm".
+_RETRIEVAL_BASE = FULL.model_copy(update={"router": "keyword", "k": RETRIEVAL_K})
 
 
 def _retrieval(**changes: object) -> PipelineConfig:
-    """A retrieval config: the full pipeline with `changes` applied and k = RETRIEVAL_K."""
-    return FULL.model_copy(update={"k": RETRIEVAL_K, **changes})
+    """A retrieval config: the keyword-routed full pipeline with `changes`, k = RETRIEVAL_K."""
+    return _RETRIEVAL_BASE.model_copy(update=changes)
 
 
 # search × rerank × router grid of the brief, plus the extra rows (names in EXTRA).
