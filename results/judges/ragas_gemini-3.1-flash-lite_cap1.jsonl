@@ -1,0 +1,8 @@
+{"id":"S23-01","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.19,"context_recall":0.0},"calls":6,"tokens":13127,"seconds":5.0}
+{"id":"S23-02","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.29,"context_recall":0.5},"calls":6,"tokens":17317,"seconds":17.0}
+{"id":"S23-03","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.0,"context_recall":1.0},"calls":0,"tokens":0,"seconds":0.0}
+{"id":"S23-04","metrics":{"faithfulness":1.0,"factual_correctness_f1":1.0,"context_recall":1.0},"calls":0,"tokens":0,"seconds":0.0}
+{"id":"S23-08","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.14,"context_recall":0.0},"calls":0,"tokens":0,"seconds":0.0}
+{"id":"S24-01","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.89,"context_recall":1.0},"calls":0,"tokens":0,"seconds":0.0}
+{"id":"S24-04","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.76,"context_recall":0.8},"calls":0,"tokens":0,"seconds":0.0}
+{"id":"S24-07","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.53,"context_recall":0.5},"calls":0,"tokens":0,"seconds":0.0}

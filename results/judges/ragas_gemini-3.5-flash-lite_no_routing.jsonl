@@ -1,0 +1,15 @@
+{"id":"S23-08","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.2,"context_recall":0.0},"calls":7,"tokens":10851,"seconds":26.3}
+{"id":"S24-02","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.73,"context_recall":1.0},"calls":7,"tokens":12457,"seconds":29.4}
+{"id":"S24-03","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.0,"context_recall":0.0},"calls":7,"tokens":11840,"seconds":29.6}
+{"id":"S24-05","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.8,"context_recall":1.0},"calls":7,"tokens":10832,"seconds":29.3}
+{"id":"S24-06","metrics":{"faithfulness":1.0,"factual_correctness_f1":1.0,"context_recall":1.0},"calls":7,"tokens":10813,"seconds":30.4}
+{"id":"S24-07","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.62,"context_recall":0.5},"calls":7,"tokens":13263,"seconds":28.4}
+{"id":"S24-08","metrics":{"faithfulness":1.0,"factual_correctness_f1":1.0,"context_recall":1.0},"calls":7,"tokens":9793,"seconds":31.0}
+{"id":"S24-10","metrics":{"faithfulness":0.0,"factual_correctness_f1":0.0,"context_recall":0.0},"calls":7,"tokens":9416,"seconds":28.6}
+{"id":"X-01","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.0,"context_recall":0.0},"calls":7,"tokens":18490,"seconds":30.3}
+{"id":"X-02","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.27,"context_recall":0.0},"calls":7,"tokens":13631,"seconds":28.0}
+{"id":"X-03","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.29,"context_recall":0.5},"calls":7,"tokens":15909,"seconds":30.1}
+{"id":"X-04","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.63,"context_recall":0.5},"calls":7,"tokens":14194,"seconds":30.7}
+{"id":"X-05","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.35,"context_recall":0.6666666666666666},"calls":7,"tokens":13436,"seconds":27.9}
+{"id":"X-06","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.0,"context_recall":0.0},"calls":7,"tokens":15231,"seconds":28.7}
+{"id":"X-07","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.14,"context_recall":0.5},"calls":7,"tokens":13685,"seconds":29.4}

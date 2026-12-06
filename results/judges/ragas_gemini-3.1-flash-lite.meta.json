@@ -1,0 +1,5 @@
+{
+  "framework": "ragas 0.4.4, langchain-openai 1.8.7",
+  "model": "gemini-3.1-flash-lite",
+  "llm_client": "ChatOpenAI, temperature=0, reasoning_effort=None"
+}

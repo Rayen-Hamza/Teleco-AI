@@ -1,0 +1,2 @@
+{"id":"S23-01","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.51,"context_recall":1.0},"calls":7,"tokens":21329,"seconds":28.8}
+{"id":"S23-02","metrics":{"faithfulness":1.0,"factual_correctness_f1":0.13,"context_recall":0.6},"calls":7,"tokens":19787,"seconds":38.2}
