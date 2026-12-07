@@ -1,0 +1,54 @@
+3GPP 5G RAG Chatbot - Présentation
+INSAT · RT5 · Futurs réseaux mobiles · 2026-2027
+==================================================
+
+OUVRIR LA PRÉSENTATION
+----------------------
+1. Décompresser l'archive (clic droit > Extraire tout).
+2. Ouvrir le dossier, puis double-cliquer sur index.html.
+   Elle s'ouvre dans le navigateur (Chrome, Edge, Firefox ou Safari).
+3. Appuyer sur F pour passer en plein écran.
+
+Aucune installation ni connexion Internet n'est nécessaire : les polices
+sont incluses dans le dossier fonts/. Garder tous les fichiers ensemble
+dans le même dossier.
+
+NAVIGATION
+----------
+  →  ou  Espace  ou  clic      étape suivante de l'animation
+  ←  ou  clic droit            étape précédente
+  ↓                             diapositive suivante (saute les animations)
+  ↑                             diapositive précédente
+  Début / Fin                   première / dernière diapositive
+  F                             plein écran (Échap pour sortir)
+  R                             rejouer la diapositive en cours
+
+La barre en haut indique le chapitre et la progression ; un clic sur un
+chapitre y mène directement. Le numéro de diapositive est en haut à droite.
+
+SI LA PAGE RESTE VIDE
+---------------------
+Certains navigateurs bloquent les pages ouvertes directement depuis le
+disque. Dans ce cas, ouvrir un terminal dans ce dossier et lancer :
+
+    python3 -m http.server 8000
+
+puis ouvrir http://localhost:8000 dans le navigateur.
+
+CONTENU
+-------
+  index.html   les 25 diapositives
+  deck.js      navigation, animations, barre de chapitres
+  base.css     format 16:9 (1920 x 1080), mis à l'échelle de l'écran
+  fonts/       polices Hanken Grotesk et Geist Mono (licence SIL OFL)
+
+
+--------------------------------------------------------------------------
+ENGLISH
+
+Open: unzip, then double-click index.html (Chrome, Edge, Firefox, Safari).
+Press F for full screen. Works offline; keep all files together.
+Keys: → / Space / click = next animation step, ← = previous step,
+↓ / ↑ = next / previous slide, F = full screen, R = replay the slide.
+If the page stays blank, run "python3 -m http.server 8000" in this folder
+and open http://localhost:8000.

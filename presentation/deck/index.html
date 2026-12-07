@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3GPP 5G RAG Chatbot</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="base.css">
+<style>
+/* ===========================================
+   3GPP 5G RAG CHATBOT · DECK  (design: "Ink", see ../DESIGN.md)
+   =========================================== */
+:root {
+  --stage-bg: #e8e8ed;
+  --slide-bg: #fbfbfd;
+  --ink: #0f1013;
+  --ink-2: #3d3f46;
+  --ink-3: #6e7078;
+  --mute: #b4b6bd;
+  --line: #e3e3e9;
+  --fill: #f1f1f5;
+  --blue: #2b59ff;
+  --blue-soft: #e9eeff;
+  --red: #dc3328;
+  --red-soft: #fdecea;
+  --ease: cubic-bezier(.2, .9, .25, 1);
+  --sweep: cubic-bezier(.65, 0, .25, 1);
+  --spring: cubic-bezier(.3, 1.45, .5, 1);
+  --sans: 'Hanken Grotesk', sans-serif;
+  --mono: 'Geist Mono', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--blue); color: #fff; }
+.slide { padding: 150px 120px 80px; isolation: isolate; }
+svg { overflow: visible; }
+
+/* === CHAPTER BAR (built by deck.js) === */
+.chapters { position: absolute; z-index: 50; left: 120px; right: 120px; top: 0; height: 104px; display: flex; align-items: center; gap: 48px; transition: opacity .4s var(--ease); }
+.chapters.hide { opacity: 0; pointer-events: none; }
+.chapters ol { flex: 1; list-style: none; display: flex; gap: 14px; }
+.chapters li { flex: 1; cursor: pointer; }
+.chapters li span { display: block; font: 500 17px var(--mono); color: var(--ink-3); transition: color .3s; white-space: nowrap; }
+.chapters li i { display: block; margin-top: 10px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.chapters li b { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease); }
+.chapters li.now span { color: var(--ink); }
+.chapters li.now b { background: var(--blue); }
+.chapters li.done span { color: var(--ink-2); }
+.pageno { font: 500 20px var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pageno b { color: var(--ink); font-weight: 500; }
+
+/* === BACKGROUND: faint drifting colour lights === */
+.room { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: .3; pointer-events: none; }
+.room i { position: absolute; border-radius: 50%; filter: blur(100px); }
+.room .l1 { width: 900px; height: 900px; left: -260px; top: -340px; background: #9ccbff; animation: d1 16s ease-in-out infinite alternate; }
+.room .l2 { width: 820px; height: 820px; right: -220px; top: 160px; background: #ffc9ad; animation: d2 18s ease-in-out infinite alternate; }
+.room .l3 { width: 760px; height: 760px; left: 560px; bottom: -460px; background: #a9eed6; animation: d1 20s ease-in-out infinite alternate-reverse; }
+@keyframes d1 { to { transform: translate(140px, 90px) scale(1.08); } }
+@keyframes d2 { to { transform: translate(-120px, -60px) scale(.94); } }
+
+/* === CONNECTOR LAYER (paths placed by deck.js from the real layout) === */
+.links { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; pointer-events: none; }
+.surface, .pill, .port { position: relative; z-index: 1; }
+
+/* === TYPE === */
+h1 { font-size: 124px; line-height: .98; font-weight: 900; letter-spacing: -0.05em; }
+h2 { font-size: 84px; line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; }
+.lede { font-size: 32px; line-height: 1.4; color: var(--ink-2); max-width: 1300px; margin-top: 22px; }
+.meta { font: 500 21px var(--mono); color: var(--ink-3); }
+.chip { display: inline-flex; font: 500 .6em var(--mono); padding: .18em .55em; border-radius: 99px; background: var(--blue-soft); color: var(--blue); vertical-align: .16em; white-space: nowrap; letter-spacing: 0; }
+.tag { display: inline-flex; align-items: center; gap: 8px; font: 500 19px var(--mono); padding: 7px 14px; border-radius: 99px; background: var(--fill); color: var(--ink-2); white-space: nowrap; }
+.tag.blue { background: var(--blue-soft); color: var(--blue); }
+.tag.ink { background: var(--ink); color: #fff; }
+
+/* === KINETIC: word-by-word mask reveal (JS wraps words) === */
+.kin .wd { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
+.kin .wd > span { display: inline-block; transform: translateY(110%); }
+.kin .wd, .kin .hl { white-space: nowrap; }
+.visible .kin .wd > span { animation: wd .5s var(--ease) forwards; animation-delay: calc(var(--w) * 45ms); }
+@keyframes wd { to { transform: none; } }
+
+/* === HIGHLIGHTER ===
+   The blue block (.hl) and the text colour (.hl-t, clipped to the glyphs) sweep with the
+   same timing, so each letter turns white exactly as the blue edge passes over it. */
+.hl { margin: 0 -.06em; border-radius: .12em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(var(--blue), var(--blue)) no-repeat 0 0 / 0% 100%; }
+.hl-t { padding: 0 .12em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(90deg, #fff 50%, var(--ink) 50%) no-repeat 100% 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hl, .hl-t { transition: background-size .7s var(--sweep) .25s, background-position .7s var(--sweep) .25s; }
+.visible .hl.auto { animation: hlb .7s var(--sweep) forwards; animation-delay: calc(var(--h, .7) * 1s); }
+.visible .hl.auto .hl-t { animation: hlt .7s var(--sweep) forwards; animation-delay: calc(var(--h, .7) * 1s); }
+@keyframes hlb { to { background-size: 100% 100%; } }
+@keyframes hlt { to { background-position: 0 0; } }
+.on .hl[data-hl], .hl[data-hl].on { background-size: 100% 100%; }
+.on .hl[data-hl] .hl-t, .hl[data-hl].on .hl-t { background-position: 0 0; }
+
+/* === MOTION === */
+.in { opacity: 0; transform: translateY(24px); filter: blur(6px); }
+.visible .in { animation: rise .6s var(--ease) forwards; animation-delay: calc(var(--d, .25) * 1s); }
+@keyframes rise { to { opacity: 1; transform: none; filter: blur(0); } }
+[data-step] { opacity: 0; transform: translateY(18px); transition: opacity .45s var(--ease), transform .55s var(--ease); transition-delay: calc(var(--sd, 0) * 1s); }
+[data-step].on { opacity: 1; transform: none; }
+[data-step].pop { transform: scale(.94); transition: opacity .35s var(--ease), transform .5s var(--spring); }
+[data-step].pop.on { transform: none; }
+/* connectors draw themselves */
+.draw { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .7s var(--ease), stroke .35s, opacity .35s; transition-delay: calc(var(--sd, 0) * 1s); }
+.draw.grey { stroke: #c4c5cc; }
+.draw.static { stroke-dashoffset: 0; }
+path[data-step] { transform: none; opacity: 1; }
+.draw.on { stroke-dashoffset: 0; }
+.draw.dots { stroke-dashoffset: 0; stroke: #a9abb3; }
+.draw.dots[data-step] { opacity: 0; } .draw.dots[data-step].on { opacity: 1; }
+/* bars grow */
+.bar { position: relative; height: 22px; border-radius: 99px; background: var(--fill); overflow: hidden; }
+.bar > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--blue); border-radius: 99px; transform: scaleX(0); transform-origin: left; transition: transform .9s var(--ease) .15s; }
+.on .bar > i, .on.bar > i { transform: none; }
+.bar.soft > i { background: var(--mute); }
+/* arriving back on a slide (↑ / ←): show it built, no entrance replay */
+.skip .in { animation: none !important; opacity: 1; transform: none; filter: none; }
+.skip .kin .wd > span { animation: none !important; transform: none; }
+.skip .hl.auto { animation: none !important; background-size: 100% 100%; }
+.skip .hl.auto .hl-t { animation: none !important; background-position: 0 0; }
+.snap *, .snap *::before, .snap *::after { transition: none !important; }
+
+/* === SURFACES === */
+.surface { background: #fff; border: 1px solid rgba(0,0,0,.055); border-radius: 32px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 24px 48px -16px rgba(20,30,60,.16); }
+.surface.lift { box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 30px 60px -14px rgba(20,30,60,.18), 0 80px 120px -50px rgba(43,89,255,.3); }
+.surface.blue { border-color: rgba(43,89,255,.35); box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 30px 64px -22px rgba(43,89,255,.35); }
+.ic { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--blue-soft); color: var(--blue); flex: none; }
+.ic svg { width: 30px; height: 30px; }
+.ic.grey { background: var(--fill); color: var(--ink-2); }
+.q { margin-left: auto; width: fit-content; background: var(--fill); border-radius: 24px 24px 8px 24px; padding: 14px 22px; font-size: 26px; }
+.ans { margin-top: 24px; font-size: 28px; line-height: 1.5; }
+.ans .chip { font-size: 19px; }
+.abs { position: absolute; }
+
+/* ===========================================
+   01 · TITLE
+   =========================================== */
+.s-title { display: grid; grid-template-columns: 1fr 760px; gap: 60px; align-items: center; padding-top: 80px; }
+.s-title .metas { margin-top: 48px; display: grid; gap: 10px; }
+.s-title .metas .meta { color: var(--ink-2); }
+.stack { position: relative; height: 640px; }
+.panel { position: absolute; }
+.panel.back { right: -30px; top: 340px; width: 600px; padding: 30px 34px; }
+.panel.front { left: 0; top: 40px; width: 690px; padding: 40px 44px; z-index: 2; }
+.visible .panel.front.in { animation: rise .6s var(--ease) .4s forwards, float 7s ease-in-out 1.2s infinite; }
+.visible .panel.back.in { animation: rise .6s var(--ease) .55s forwards, float 7s ease-in-out 1.8s infinite reverse; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+.src-h { display: flex; gap: 12px; align-items: center; font: 500 18px var(--mono); color: var(--ink-3); }
+.src-h b { color: var(--blue); font-weight: 500; }
+.src-h .sc { margin-left: auto; color: var(--ink); }
+.src-t { margin-top: 12px; font-size: 25px; font-weight: 700; }
+.src-p { margin-top: 8px; font-size: 20px; line-height: 1.45; color: var(--ink-2); }
+
+/* ===========================================
+   02 · HUGE (books + magnifier)
+   =========================================== */
+.huge-l { position: absolute; left: 120px; top: 430px; width: 760px; }
+.huge-l p { font-size: 52px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+.huge-l p + p { margin-top: 48px; font-size: 40px; }
+.huge-l small { display: block; margin-top: 14px; font-size: 27px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; line-height: 1.4; }
+.books { position: absolute; left: 980px; top: 300px; width: 820px; height: 700px; }
+.book { position: absolute; width: 390px; height: 520px; }
+.book .sheet { position: absolute; inset: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; }
+.book .sheet:nth-child(1) { transform: translate(24px, 24px); }
+.book .sheet:nth-child(2) { transform: translate(12px, 12px); }
+.book .front { padding: 34px 32px; display: flex; flex-direction: column; box-shadow: 0 30px 60px -18px rgba(20,30,60,.22); }
+.book .front .id { font: 500 19px var(--mono); color: var(--blue); }
+.book .front h4 { margin-top: 12px; font-size: 29px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+.book .front .ln { margin-top: 24px; display: grid; gap: 13px; }
+.book .front .ln i { display: block; height: 10px; border-radius: 6px; background: var(--fill); transition: background .4s .2s; }
+.book .front .v { margin-top: auto; font: 500 18px var(--mono); color: var(--ink-3); }
+.book.b1 { left: 0; top: 60px; transform: rotate(-4deg); }
+.book.b2 { left: 380px; top: 20px; transform: rotate(3deg); }
+.s-huge:not([data-at="0"]) .book.b2 .ln i.hit { background: var(--blue); }
+.lens { position: absolute; left: 400px; top: 150px; width: 340px; height: 340px; z-index: 2; }
+.lens .glass { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 10px solid var(--ink); box-shadow: 0 40px 80px -20px rgba(20,30,60,.45); overflow: hidden; display: grid; place-content: center; padding: 40px; text-align: center; }
+.lens .glass small { font: 500 19px var(--mono); color: var(--blue); }
+.lens .glass p { margin-top: 10px; font-size: 27px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.lens .handle { position: absolute; width: 36px; height: 170px; border-radius: 18px; background: var(--ink); left: 32px; top: 280px; transform: rotate(45deg); transform-origin: top center; }
+.lens[data-step] { transform: scale(.7) translate(-60px, 60px); transition: opacity .4s var(--ease), transform .7s var(--spring); }
+.lens.on { transform: none; }
+
+/* ===========================================
+   03 · DUEL
+   =========================================== */
+.s-duel h2 { font-size: 76px; }
+.ask { display: inline-flex; align-items: center; gap: 16px; margin-top: 34px; font-size: 30px; font-weight: 600; padding: 14px 28px; border-radius: 99px; background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 26px -18px rgba(20,30,60,.3); }
+.ask span { font: 500 19px var(--mono); color: var(--ink-3); }
+.duel { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.card { padding: 44px 50px 46px; min-height: 400px; display: flex; flex-direction: column; }
+.card h3 { font: 500 21px var(--mono); color: var(--ink-3); display: flex; align-items: center; gap: 12px; }
+.card h3 i { width: 12px; height: 12px; border-radius: 50%; }
+.card p { margin-top: 24px; font-size: 40px; line-height: 1.3; font-weight: 700; letter-spacing: -0.025em; }
+.card .note { margin-top: auto; padding-top: 24px; font-size: 22px; color: var(--ink-3); }
+.bad p { color: var(--ink-3); }
+.bad .strike { background: linear-gradient(var(--red), var(--red)) no-repeat 0 58% / 0% 5px; transition: background-size .6s var(--sweep) .1s; }
+.s-duel[data-at="2"] .bad .strike, .s-duel[data-at="3"] .bad .strike { background-size: 100% 5px; }
+.stamp { position: absolute; right: 40px; top: 34px; font: 700 21px var(--sans); color: var(--red); border: 2px solid var(--red); border-radius: 12px; padding: 7px 14px; background: #fff; }
+.stamp[data-step] { transform: scale(1.4); }
+.stamp.on { transform: rotate(-4deg) scale(1); transition: transform .4s var(--spring), opacity .2s; }
+.good .chip { font-size: 22px; }
+
+/* ===========================================
+   04 · RAG
+   =========================================== */
+.rag { position: absolute; left: 120px; top: 410px; width: 1680px; display: grid; grid-template-columns: 330px 450px 250px 1fr; column-gap: 80px; row-gap: 64px; align-items: stretch; }
+.rag > div:not(.rref) { display: flex; flex-direction: column; }
+.rag > div > .surface { flex: 1; }
+.step-l { font: 500 19px var(--mono); color: var(--ink-3); display: block; margin-bottom: 12px; }
+.rq { padding: 30px; font-size: 28px; line-height: 1.3; font-weight: 700; display: flex; align-items: center; }
+.lib { padding: 26px 28px; }
+.lib .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+.lib .grid i { height: 34px; border-radius: 8px; background: var(--fill); transition: background .4s var(--ease), transform .5s var(--spring); }
+.lib .grid i.pick { transition-delay: calc(.1s + var(--k) * 80ms); }
+.s-rag:not([data-at="0"]) .lib .grid i.pick { background: var(--blue); transform: scale(1.08); }
+.lib .cap { margin-top: 18px; display: flex; justify-content: space-between; font: 500 19px var(--mono); color: var(--ink-3); }
+.lib .cap b { color: var(--blue); font-weight: 500; opacity: 0; transition: opacity .3s .6s; }
+.s-rag:not([data-at="0"]) .lib .cap b { opacity: 1; }
+.llm { padding: 30px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.llm .ic { width: 72px; height: 72px; border-radius: 22px; }
+.llm b { display: block; margin-top: 16px; font-size: 30px; }
+.llm > span:last-child { display: block; margin-top: 6px; font-size: 21px; color: var(--ink-2); line-height: 1.3; }
+.rout { padding: 30px; font-size: 26px; line-height: 1.45; display: flex; align-items: center; }
+.rout > span.t { display: block; }
+.rout .chip { font-size: 18px; }
+.rref { grid-column: 3 / 5; padding: 24px 30px; border: 2px dashed #b9bac2; border-radius: 26px; background: #fff; font-size: 25px; line-height: 1.35; display: flex; gap: 18px; align-items: center; position: relative; z-index: 1; padding-left: 91px; }
+
+/* ===========================================
+   05 · TELCOAI (aligned comparison)
+   =========================================== */
+.cmp { margin-top: 60px; display: grid; grid-template-columns: 170px repeat(5, 1fr); gap: 16px 18px; align-items: stretch; }
+.cmp .h { font: 500 20px var(--mono); color: var(--ink-3); text-align: center; align-self: end; }
+.cmp .rl { display: flex; align-items: center; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.cell { display: grid; place-content: center; text-align: center; min-height: 150px; padding: 20px; font-size: 25px; line-height: 1.25; font-weight: 600; border-radius: 26px; background: #fff; border: 1px solid var(--line); transition: opacity .45s var(--ease), transform .55s var(--ease), background .45s, color .45s, border-color .45s, box-shadow .45s; }
+.cell small { display: block; margin-top: 8px; font: 500 17px var(--mono); color: var(--ink-3); transition: color .45s; }
+.cmp .theirs { background: var(--fill); border-color: transparent; color: var(--ink-2); }
+.s-telco[data-at="2"] .cell.new { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 24px 50px -18px rgba(43,89,255,.55); }
+.s-telco[data-at="2"] .cell.new small { color: #dbe3ff; }
+.rel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.rel span { text-align: center; font: 500 19px var(--mono); color: var(--ink-3); }
+.s-telco[data-at="2"] .rel span.c { color: var(--blue); }
+.telco-say { margin-top: 46px; font-size: 32px; font-weight: 700; letter-spacing: -0.015em; text-align: center; }
+
+/* ===========================================
+   06 · CORPUS (what each spec is, shown)
+   =========================================== */
+.specs { margin-top: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; position: relative; }
+.spec { padding: 40px 48px 44px; height: 470px; display: flex; flex-direction: column; }
+.spec .id { font: 500 21px var(--mono); color: var(--ink-3); }
+.spec .id b { color: var(--blue); font-weight: 500; }
+.spec h3 { margin-top: 14px; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.spec h3 span { color: var(--blue); }
+.spec .viz { margin-top: auto; }
+.spec .cap6 { margin-top: 22px; font-size: 24px; color: var(--ink-2); }
+/* architecture strip: UE —N1— AMF —N11— SMF —N4— UPF */
+.arch { display: flex; align-items: center; }
+.nf { flex: none; width: 132px; padding: 18px 8px; border-radius: 18px; background: var(--fill); text-align: center; }
+.nf b { display: block; font-size: 30px; font-weight: 800; }
+.nf small { display: block; margin-top: 4px; font: 500 17px var(--mono); color: var(--ink-3); }
+.nf.ue { background: var(--ink); color: #fff; } .nf.ue small { color: #b9bbc3; }
+.ln6 { flex: 1; position: relative; height: 3px; background: var(--blue); margin: 0 6px; }
+.ln6 span { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font: 500 18px var(--mono); color: var(--blue); }
+/* message sequence: UE <-> AMF */
+.seq { position: relative; padding-top: 4px; }
+.seq .who { display: flex; justify-content: space-between; }
+.seq .who span { width: 170px; font-size: 24px; text-align: center; padding: 10px 0; border-radius: 14px; background: var(--fill); font-size: 22px; font-weight: 800; }
+.seq .who span:first-child { background: var(--ink); color: #fff; }
+.seq::before, .seq::after { content: ''; position: absolute; top: 58px; bottom: 0; width: 0; border-left: 2px dashed #c4c5cc; }
+.seq::before { left: 85px; } .seq::after { right: 85px; }
+.msg { position: relative; margin: 26px 85px 0; padding: 0 16px; text-align: center; }
+.msg b { display: block; font: 500 21px var(--mono); }
+.msg small { display: block; font-size: 19px; color: var(--ink-3); margin-top: 2px; }
+.msg i { display: block; position: relative; margin: 10px -16px 0; height: 3px; background: var(--ink); transform: scaleX(0); transition: transform .6s var(--ease) .15s; }
+.msg.r i { transform-origin: left; } .msg.l i { transform-origin: right; background: var(--red); }
+.msg.l b { color: var(--red); }
+.msg i::after { content: ''; position: absolute; top: -6px; border: 7.5px solid transparent; }
+.msg.r i::after { right: -2px; border-left: 12px solid var(--ink); border-right: 0; }
+.msg.l i::after { left: -2px; border-right: 12px solid var(--red); border-left: 0; }
+.msg.on i { transform: none; }
+.bridge { position: absolute; left: 50%; bottom: -112px; z-index: 2; background: var(--ink); color: #fff; border-radius: 99px; padding: 20px 34px; font-size: 25px; font-weight: 600; white-space: nowrap; box-shadow: 0 20px 40px -10px rgba(0,0,0,.35); }
+.bridge[data-step] { transform: translate(-50%, 14px); }
+.bridge.on { transform: translateX(-50%); }
+.bridge b { font: 500 22px var(--mono); color: #a9bcff; }
+
+/* ===========================================
+   07 · CHUNKS
+   =========================================== */
+.line5 { position: absolute; left: 120px; top: 310px; width: 1680px; display: grid; grid-template-columns: repeat(5, 1fr); }
+.line5 .wire { position: absolute; left: 10%; right: 10%; top: 44px; height: 4px; border-radius: 4px; background: var(--line); }
+.line5 .wire i { position: absolute; inset: 0; background: var(--blue); border-radius: 4px; transform-origin: left; transform: scaleX(0); transition: transform .6s var(--ease); }
+.nd { position: relative; text-align: center; }
+.nd .ic { width: 92px; height: 92px; border-radius: 28px; background: #fff; border: 1px solid var(--line); color: var(--ink); box-shadow: 0 14px 30px -18px rgba(20,30,60,.35); transition: background .4s, color .4s, border-color .4s; }
+.nd .ic svg { width: 40px; height: 40px; }
+.nd b { display: block; margin-top: 20px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.nd > span:last-child { display: block; margin-top: 6px; font-size: 22px; color: var(--ink-2); line-height: 1.35; }
+.nd.on .ic, .nd.lit .ic { background: var(--blue); color: #fff; border-color: var(--blue); }
+.chunk { position: absolute; left: 120px; top: 640px; width: 1020px; padding: 34px 40px; }
+.chunk .l1 { display: flex; align-items: center; gap: 18px; font-size: 29px; font-weight: 700; }
+.lab { font: 500 25px var(--mono); padding: 6px 14px; border-radius: 12px; background: var(--blue); color: #fff; white-space: nowrap; }
+.chunk .crumb { margin-top: 14px; font: 400 19px var(--mono); color: var(--ink-3); }
+.chunk .body { margin-top: 16px; font-size: 25px; line-height: 1.5; color: var(--ink-2); }
+.cited { position: absolute; left: 1290px; top: 672px; width: 510px; }
+.cited .surface { padding: 28px 30px; }
+.cited .ans { margin: 0; font-size: 25px; }
+.cited p.say { margin-top: 26px; font-size: 27px; line-height: 1.38; color: var(--ink-2); }
+.cited p.say b { color: var(--ink); }
+
+/* ===========================================
+   08 · OVERVIEW
+   =========================================== */
+.flow { position: relative; margin-top: 90px; height: 250px; }
+.flow .wire { position: absolute; left: 7%; right: 7%; top: 62px; height: 4px; background: var(--line); border-radius: 4px; }
+.flow .wire i { position: absolute; inset: 0; background: var(--blue); border-radius: 4px; transform-origin: left; transform: scaleX(0); transition: transform .6s var(--ease); }
+.packet { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 7px rgba(43,89,255,.18); left: 0; transition: left .6s var(--ease); }
+.node { position: absolute; top: 0; width: 210px; text-align: center; transform: translateX(-50%); z-index: 1; }
+.node .ic { width: 128px; height: 128px; border-radius: 34px; background: #fff; border: 1px solid var(--line); color: var(--mute); transition: background .4s, color .4s, box-shadow .4s, border-color .4s, transform .5s var(--spring); position: relative; z-index: 3; }
+.node .ic svg { width: 52px; height: 52px; }
+.node h4 { margin-top: 22px; font-size: 31px; font-weight: 800; letter-spacing: -0.02em; color: var(--mute); transition: color .4s; }
+.node[data-step] { opacity: 1; transform: translateX(-50%); }
+.node.on h4 { color: var(--ink); }
+.node.on .ic { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 18px 40px -10px rgba(43,89,255,.55); }
+.node.cur .ic { transform: scale(1.08); }
+.caption { position: relative; height: 130px; margin-top: 30px; text-align: center; }
+.cap { position: absolute; inset: 0; opacity: 0; transform: translateY(24px); transition: opacity .35s var(--ease), transform .45s var(--ease); }
+.cap.now { opacity: 1; transform: none; }
+.cap.past { transform: translateY(-24px); }
+.cap b { display: block; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; }
+.cap span { display: block; margin-top: 10px; font-size: 30px; color: var(--ink-2); }
+.result { margin: 10px auto 0; width: 1600px; padding: 28px 38px; font-size: 30px; text-align: center; line-height: 1.42; font-weight: 600; }
+.result .chip { font-size: 21px; }
+
+/* ===========================================
+   09 · ROUTE
+   =========================================== */
+.route { position: absolute; left: 120px; top: 360px; width: 1680px; height: 600px; }
+.qcard { position: absolute; left: 0; width: 760px; height: 160px; padding: 24px 34px; display: flex; flex-direction: column; justify-content: center; transition: opacity .45s var(--ease), transform .55s var(--ease); }
+.qcard p { font-size: 28px; line-height: 1.3; font-weight: 600; }
+.qcard code { margin-top: 12px; font: 500 22px var(--mono); color: var(--blue); }
+.s-route[data-at="2"] .qcard.k1.on, .s-route[data-at="3"] .qcard.k1.on, .s-route[data-at="3"] .qcard.k2.on { opacity: .55; }
+.s-route[data-at="2"] .w1, .s-route[data-at="3"] .w1, .s-route[data-at="3"] .w2 { stroke: #c4c5cc; }
+.target { position: absolute; left: 1180px; width: 500px; height: 160px; padding: 30px 36px; transition: background .4s, border-color .4s, box-shadow .4s; }
+.target .id { font: 500 21px var(--mono); color: var(--ink-3); transition: color .4s; }
+.target b { display: block; margin-top: 10px; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; transition: color .4s; }
+.target.t23 { top: 80px; } .target.t24 { top: 360px; }
+.s-route[data-at="1"] .t24, .s-route[data-at="2"] .t23, .s-route[data-at="3"] .t23, .s-route[data-at="3"] .t24 { background: var(--blue); border-color: var(--blue); box-shadow: 0 24px 50px -16px rgba(43,89,255,.55); }
+.s-route[data-at="1"] .t24 *, .s-route[data-at="2"] .t23 *, .s-route[data-at="3"] .t23 *, .s-route[data-at="3"] .t24 * { color: #fff; }
+
+/* ===========================================
+   10 · SEARCH (same question, where the right section lands)
+   =========================================== */
+.pair { margin-top: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.pair > .surface { padding: 40px 46px; height: 560px; display: flex; flex-direction: column; }
+.pair h3 { font-size: 42px; font-weight: 800; letter-spacing: -0.02em; }
+.pair h3 + .meta { margin-top: 4px; font-size: 20px; }
+.pair p.how { margin-top: 22px; font-size: 29px; line-height: 1.4; color: var(--ink-2); }
+.pair p.how b { color: var(--ink); }
+.toks { margin-top: 20px; display: flex; align-items: center; gap: 10px; font: 500 24px var(--mono); }
+.toks span { padding: 6px 13px; border-radius: 12px; background: var(--fill); }
+.toks span.lost { background: var(--red-soft); color: var(--red); }
+.toks span.keep { background: var(--blue); color: #fff; }
+.toks em { font-style: normal; color: var(--ink-3); font-size: 20px; margin: 0 6px; }
+.rankb { margin-top: auto; }
+.rankb .lbl { font: 500 20px var(--mono); color: var(--ink-3); }
+.ladder { margin-top: 14px; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 8px; }
+.ladder i { height: 74px; border-radius: 16px; background: var(--fill); display: grid; place-items: center; font: 500 24px var(--mono); font-style: normal; color: var(--ink-3); transition: background .4s var(--ease), color .4s, transform .5s var(--spring); transition-delay: calc(.35s + var(--k, 0) * 40ms); }
+.on .ladder i.hit { background: var(--blue); color: #fff; transform: translateY(-6px); box-shadow: 0 16px 30px -12px rgba(43,89,255,.6); }
+.ladder b { grid-row: 2; margin-top: 12px; justify-self: center; white-space: nowrap; font: 500 22px var(--mono); color: var(--blue); }
+.verdict { margin-top: 36px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
+
+/* ===========================================
+   11 · FUSE + RERANK (near-tie, then a clear winner)
+   =========================================== */
+.rank-l { position: absolute; left: 120px; top: 330px; width: 560px; display: grid; gap: 34px; }
+.blk { padding: 30px 34px; border-radius: 28px; border: 2px solid transparent; transition: border-color .4s, background .4s, box-shadow .4s, opacity .45s var(--ease), transform .55s var(--ease); }
+.blk h3 { display: flex; align-items: center; gap: 14px; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; }
+.blk h3 i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--ink); color: #fff; font: 500 22px var(--mono); font-style: normal; }
+.blk p { margin-top: 12px; font-size: 26px; line-height: 1.4; color: var(--ink-2); }
+.blk code { display: inline-block; margin-top: 14px; font: 500 22px var(--mono); padding: 8px 14px; border-radius: 12px; background: var(--fill); }
+.s-rank[data-at="0"] .blk.f, .s-rank[data-at="1"] .blk.r { background: #fff; border-color: var(--blue); box-shadow: 0 24px 48px -20px rgba(43,89,255,.35); }
+.s-rank[data-at="0"] .blk.f h3 i, .s-rank[data-at="1"] .blk.r h3 i { background: var(--blue); }
+.board { position: absolute; left: 780px; top: 330px; width: 1020px; height: 660px; }
+.board .head, .board .foot { font: 500 21px var(--mono); color: var(--ink-3); height: 40px; position: relative; }
+.board .foot { position: absolute; left: 0; right: 0; top: 600px; font: 700 28px var(--sans); color: var(--ink); letter-spacing: -0.01em; }
+.board .head span, .board .foot span { position: absolute; left: 0; top: 0; transition: opacity .35s; }
+.board .head span + span, .board .foot span + span { opacity: 0; }
+.s-rank[data-at="1"] .board .head span:first-child, .s-rank[data-at="1"] .board .foot span:first-child { opacity: 0; }
+.s-rank[data-at="1"] .board .head span + span, .s-rank[data-at="1"] .board .foot span + span { opacity: 1; }
+.rrow { position: absolute; left: 0; right: 0; height: 112px; top: calc(52px + var(--a) * 132px); display: grid; grid-template-columns: 64px 1fr 260px; align-items: center; gap: 22px; padding: 0 30px; transition: top .8s var(--ease), opacity .45s; }
+.s-rank[data-at="1"] .rrow { top: calc(52px + var(--b) * 132px); }
+.s-rank[data-at="1"] .rrow.out-b { opacity: 0; }
+.rrow.out-a { opacity: 0; } .s-rank[data-at="1"] .rrow.out-a { opacity: 1; }
+.rrow .rk { font-size: 44px; font-weight: 900; letter-spacing: -0.04em; color: var(--ink-3); position: relative; height: 56px; }
+.rrow .rk span, .rrow .sc .n span { position: absolute; left: 0; top: 0; transition: opacity .35s; }
+.rrow .rk span { line-height: 56px; }
+.rrow .rk span + span, .rrow .sc .n span + span { opacity: 0; }
+.s-rank[data-at="1"] .rrow .rk span:first-child, .s-rank[data-at="1"] .rrow .sc .n span:first-child { opacity: 0; }
+.s-rank[data-at="1"] .rrow .rk span + span, .s-rank[data-at="1"] .rrow .sc .n span + span { opacity: 1; }
+.rrow .tt b { display: block; font-size: 27px; font-weight: 700; }
+.rrow .tt span { font: 500 19px var(--mono); color: var(--ink-3); }
+.rrow .sc .n { position: relative; height: 30px; font: 500 24px var(--mono); }
+.rrow .sc .n span { left: auto; right: 0; }
+.rrow .sc .track { margin-top: 8px; height: 12px; border-radius: 99px; background: var(--fill); overflow: hidden; }
+.rrow .sc .track i { display: block; height: 100%; width: calc(var(--f) * 100%); border-radius: 99px; background: var(--mute); transition: width .9s var(--ease) .3s, background .4s .3s; }
+.s-rank[data-at="1"] .rrow .sc .track i { width: calc(var(--r) * 100%); background: var(--blue); }
+.rrow.gold { border: 2px solid var(--blue); }
+.rrow.gold .rk, .rrow.gold .tt b { color: var(--blue); }
+
+/* ===========================================
+   12 · ANSWER + CHECK
+   =========================================== */
+.rules { position: absolute; left: 120px; top: 330px; width: 640px; display: grid; gap: 34px; }
+.rule { display: flex; gap: 22px; align-items: flex-start; }
+.rule p { font-size: 29px; line-height: 1.3; font-weight: 700; padding-top: 4px; }
+.rule p small { display: block; font-size: 23px; color: var(--ink-2); font-weight: 400; margin-top: 6px; }
+.gen-r { position: absolute; left: 860px; top: 330px; width: 940px; }
+.gen-r > .surface { padding: 34px 40px; }
+.gen-r .ans { margin-top: 0; font-size: 29px; }
+.given { margin-top: 90px; }
+.given .row { display: flex; gap: 12px; }
+.given .row span { flex: 1; text-align: center; font: 500 20px var(--mono); padding: 14px 6px; border-radius: 14px; background: #fff; border: 1px solid var(--line); color: var(--ink-2); transition: background .4s .5s, color .4s .5s, border-color .4s .5s; position: relative; z-index: 1; }
+.s-gen[data-at="2"] .given .row span.hit, .s-gen[data-at="3"] .given .row span.hit { background: var(--blue); border-color: var(--blue); color: #fff; }
+.given .meta { margin-top: 14px; font-size: 19px; }
+.verdict2 { margin-top: 30px; font-size: 29px; font-weight: 700; display: flex; gap: 16px; align-items: center; }
+.ghost { margin-top: 18px; display: flex; gap: 16px; align-items: center; font-size: 25px; color: var(--ink-2); }
+.ghost span.x { font: 500 21px var(--mono); padding: 8px 14px; border-radius: 12px; background: var(--red-soft); color: var(--red); border: 2px solid var(--red); text-decoration: line-through; }
+
+/* ===========================================
+   13 · REFUSAL (question → what search returns → answer)
+   =========================================== */
+.ref3 { position: absolute; left: 120px; top: 330px; width: 1680px; display: grid; grid-template-columns: 430px 620px 1fr; column-gap: 80px; align-items: center; }
+.ref3 > div { position: relative; }
+.ref3 .rq2 { padding: 32px; }
+.ref3 .rq2 p { font-size: 29px; line-height: 1.3; font-weight: 700; }
+.ref3 .rq2 .why13 { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 22px; line-height: 1.4; color: var(--ink-2); }
+.ref3 .rq2 .why13 b { color: var(--red); font-weight: 600; }
+.plist { padding: 10px 28px; }
+.plist div { display: grid; grid-template-columns: 210px 1fr; align-items: baseline; gap: 14px; padding: 15px 0; border-top: 1px solid var(--line); }
+.plist div:first-child { border-top: 0; }
+.plist b { font: 500 18px var(--mono); color: var(--ink-3); }
+.plist span { font-size: 23px; font-weight: 600; line-height: 1.3; }
+.plist mark { background: var(--blue-soft); color: var(--blue); border-radius: 6px; padding: 0 4px; }
+.under { position: absolute; left: 0; right: 0; top: calc(100% + 18px); font-size: 26px; font-weight: 700; color: var(--ink); }
+.refcard { padding: 40px 44px; border: 3px dashed var(--ink); border-radius: 32px; background: #fff; position: relative; z-index: 1; }
+.refcard p { font-size: 40px; line-height: 1.16; font-weight: 800; letter-spacing: -0.03em; }
+.refstat { position: absolute; left: 0; width: 640px; top: calc(100% + 26px); display: flex; gap: 20px; align-items: center; }
+.refstat b { font-size: 80px; font-weight: 900; letter-spacing: -0.05em; }
+.refstat span { font-size: 24px; color: var(--ink-2); line-height: 1.3; }
+
+/* ===========================================
+   14 · HEXAGON
+   =========================================== */
+.drv { position: absolute; left: 120px; top: 390px; width: 270px; display: grid; gap: 22px; }
+.colh { font: 500 20px var(--mono); color: var(--ink-3); }
+.pill { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: 22px; background: #fff; border: 1px solid var(--line); font-size: 25px; font-weight: 700; box-shadow: 0 12px 26px -18px rgba(20,30,60,.35); transition: opacity .45s var(--ease), transform .55s var(--ease), border-color .4s, box-shadow .4s; }
+.pill small { display: block; font: 500 17px var(--mono); color: var(--ink-3); margin-top: 2px; }
+.pill .ic { width: 46px; height: 46px; border-radius: 14px; }
+.pill .ic svg { width: 22px; height: 22px; }
+.hex { position: absolute; left: 510px; top: 345px; width: 440px; height: 440px; z-index: 1; }
+.hex .shape { position: absolute; inset: 0; background: var(--ink); clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); }
+.hex .txt { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; }
+.hex .txt b { font-size: 56px; font-weight: 900; letter-spacing: -0.04em; }
+.hex .txt span { display: block; margin-top: 8px; font-size: 24px; color: #c9cbd3; line-height: 1.45; }
+.hex .txt small { display: block; margin-top: 14px; font: 500 18px var(--mono); color: #a9bcff; }
+.adapters { position: absolute; left: 1090px; top: 318px; width: 710px; display: grid; gap: 18px; }
+.adapters .hdr, .arow2 { display: grid; grid-template-columns: 250px 1fr; gap: 110px; align-items: center; }
+.port { font: 500 22px var(--mono); padding: 15px 16px; border-radius: 16px; border: 2px solid var(--blue); color: var(--blue); background: #fff; text-align: center; }
+.arow2 .pill { padding: 12px 20px; font-size: 24px; justify-content: space-between; min-height: 60px; }
+.arow2 .pill small { margin: 0; }
+.swap { position: relative; display: inline-block; height: 1.25em; width: 140px; overflow: hidden; }
+.swap span { position: absolute; left: 0; top: 0; transition: opacity .4s, transform .5s var(--ease); }
+.swap span + span { opacity: 0; transform: translateY(100%); }
+.s-hex[data-at="4"] .swap span:first-child { opacity: 0; transform: translateY(-100%); }
+.s-hex[data-at="4"] .swap span + span { opacity: 1; transform: none; }
+.s-hex[data-at="4"] .pill.sw { border-color: var(--blue); box-shadow: 0 20px 40px -18px rgba(43,89,255,.5); }
+.hexsay { position: absolute; left: 120px; top: 880px; width: 1680px; display: flex; justify-content: center; gap: 16px; }
+.hexsay .tag { font-size: 21px; padding: 12px 20px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+.hexsay .tag svg { width: 20px; height: 20px; color: var(--blue); }
+
+/* ===========================================
+   15 · CHOICES
+   =========================================== */
+.grid4 { margin-top: 52px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.grid4 .surface { padding: 34px 40px; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto 1fr; gap: 0 26px; height: 310px; }
+.grid4 .surface > .ic { grid-row: 1 / 3; }
+.grid4 h3 { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; padding-top: 10px; }
+.grid4 p { margin-top: 10px; font-size: 25px; line-height: 1.4; color: var(--ink-2); }
+.grid4 .viz { grid-column: 2; align-self: end; height: 40px; display: flex; align-items: center; gap: 12px; font: 500 18px var(--mono); color: var(--ink-3); }
+.grid4 .viz .bar { flex: 1; height: 18px; }
+.grid4 .viz .tag { font-size: 18px; }
+
+/* ===========================================
+   16 · EVIDENCE
+   =========================================== */
+.ev { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.ev .surface { padding: 44px 50px; display: flex; flex-direction: column; }
+.ev h3 { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.ev h3 + p { margin-top: 10px; font-size: 25px; color: var(--ink-2); }
+.hbar { margin-top: 40px; }
+.hbar + .hbar { margin-top: 30px; }
+.hbar .lb { display: flex; justify-content: space-between; align-items: baseline; font-size: 26px; font-weight: 600; }
+.hbar .lb b { font-size: 50px; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.hbar .lb b small { font-size: 26px; color: var(--ink-3); font-weight: 700; letter-spacing: 0; }
+.hbar .bar { margin-top: 12px; height: 26px; }
+.dots3 { display: flex; gap: 14px; margin-top: 12px; height: 46px; }
+.dots3 i { width: 46px; height: 46px; border-radius: 50%; border: 3px dashed #c4c5cc; }
+.dots3 i.f { border: none; background: var(--blue); transform: scale(0); transition: transform .5s var(--spring); }
+.on .dots3 i.f { transform: none; }
+.dots3 i.f:nth-child(2) { transition-delay: .12s; } .dots3 i.f:nth-child(3) { transition-delay: .24s; }
+.ev .say { margin-top: auto; padding-top: 36px; font-size: 24px; color: var(--ink-2); line-height: 1.4; }
+
+/* ===========================================
+   17 · TEST SET
+   =========================================== */
+.trows { margin-top: 60px; display: grid; gap: 26px; }
+.trow { display: grid; grid-template-columns: 450px 300px 1fr; align-items: center; gap: 40px; padding: 34px 40px; }
+.trow .dots { display: flex; gap: 10px; }
+.trow .dots i { width: 34px; height: 34px; border-radius: 50%; background: var(--c, var(--ink)); flex: none; }
+.trow .dots i.o { background: none; border: 3px dashed var(--ink-3); }
+.trow .dots i.x { background: linear-gradient(90deg, var(--ink) 50%, var(--blue) 50%); }
+.trow .k b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.trow .k span { font: 500 19px var(--mono); color: var(--ink-3); }
+.trow .ex { font-size: 25px; line-height: 1.35; color: var(--ink-2); }
+
+/* ===========================================
+   18 · METRICS
+   =========================================== */
+.grid3 { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.grid3 .surface { padding: 40px 42px; display: flex; flex-direction: column; height: 610px; }
+.grid3 h3 { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; min-height: 2.24em; }
+.grid3 .nm { margin-top: 6px; font: 500 22px var(--mono); color: var(--blue); }
+.grid3 .viz { margin-top: 28px; display: grid; gap: 10px; }
+.grid3 .viz div { height: 46px; border-radius: 14px; background: var(--fill); display: flex; align-items: center; gap: 12px; padding: 0 18px; font: 500 19px var(--mono); color: var(--ink-2); }
+.grid3 .viz div.g { background: var(--blue); color: #fff; }
+.grid3 .viz div svg { width: 20px; height: 20px; margin-left: auto; }
+.grid3 .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.grid3 p.d { font-size: 24px; line-height: 1.38; color: var(--ink-2); }
+
+/* ===========================================
+   19 · RESULTS
+   =========================================== */
+.tiles { margin-top: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+.tile { padding: 40px 36px; height: 520px; display: flex; flex-direction: column; }
+.tile .big { font-size: 118px; font-weight: 900; letter-spacing: -0.06em; line-height: .9; font-variant-numeric: tabular-nums; }
+.tile .big small { font-size: 60px; color: var(--ink-3); letter-spacing: -0.03em; }
+.tile .viz { margin-top: 36px; height: 40px; display: flex; align-items: center; }
+.tile .viz .bar { flex: 1; height: 14px; }
+.tile h4 { margin-top: auto; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; }
+.tile p { margin-top: 10px; font-size: 22px; line-height: 1.4; color: var(--ink-2); min-height: 2.8em; }
+.tile.dark { background: var(--ink); color: #fff; border: none; }
+.tile.dark p { color: #c2c4cc; }
+.tile.dark .bar { background: #2a2c33; }
+.ring3 { gap: 12px; }
+.ring3 i { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); transform: scale(0); transition: transform .5s var(--spring) .3s; }
+.on .ring3 i { transform: none; }
+.ring3 i:nth-child(2) { transition-delay: .42s; } .ring3 i:nth-child(3) { transition-delay: .54s; }
+
+/* ===========================================
+   20 · ABLATIONS
+   =========================================== */
+.abl { margin-top: 60px; display: grid; gap: 26px; }
+.arow { display: grid; grid-template-columns: 330px 760px 1fr; align-items: center; gap: 40px; padding: 32px 40px; }
+.arow h4 { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; }
+.arow h4 small { display: block; font: 500 19px var(--mono); color: var(--ink-3); margin-top: 6px; letter-spacing: 0; }
+.arow .track { height: 56px; display: flex; align-items: center; gap: 18px; }
+.arow .track .bar { flex: none; width: calc(var(--w) * 1px); height: 30px; }
+.arow .track b { font-size: 40px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arow p { font-size: 25px; line-height: 1.38; color: var(--ink-2); }
+.arow.zero .track b { color: var(--ink-3); }
+
+/* ===========================================
+   21 · WEAK SPOT
+   =========================================== */
+.cols { position: absolute; left: 180px; top: 330px; width: 600px; height: 640px; display: flex; align-items: flex-end; gap: 80px; }
+.col { width: 220px; text-align: center; }
+.col .v { font-size: 64px; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.col .pillar { margin-top: 16px; height: calc(var(--v) * 440px); border-radius: 28px 28px 10px 10px; background: var(--ink); transform: scaleY(0); transform-origin: bottom; transition: transform .9s var(--ease); }
+.visible .col .pillar { transform: none; transition-delay: calc(.4s + var(--k) * .15s); }
+.col.c2 .pillar { background: var(--blue); }
+.col b { display: block; margin-top: 18px; font-size: 28px; font-weight: 800; }
+.col span { font: 500 18px var(--mono); color: var(--ink-3); }
+.why { position: absolute; left: 920px; top: 400px; width: 880px; }
+.why .surface { padding: 40px 46px; }
+.why h3 { font-size: 38px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; }
+.why p { margin-top: 12px; font-size: 26px; color: var(--ink-2); line-height: 1.4; }
+.specrow { margin-top: 30px; display: flex; gap: 16px; }
+.specrow span { display: inline-flex; align-items: center; gap: 10px; font: 500 24px var(--mono); padding: 14px 20px; border-radius: 16px; background: var(--fill); }
+.specrow span.miss { background: none; border: 3px dashed var(--red); color: var(--red); }
+.specrow svg { width: 20px; height: 20px; color: var(--blue); }
+.why p.after { color: var(--ink); }
+.why .after { margin-top: 34px; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+
+/* ===========================================
+   22 · FAILURES
+   =========================================== */
+.fails { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.fail { padding: 38px 40px; height: 440px; display: flex; flex-direction: column; }
+.fail h3 { font-size: 38px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 16px; }
+.fail .ex { margin-top: 24px; font-size: 26px; line-height: 1.38; font-weight: 600; }
+.fail .ex small { display: block; margin-top: 12px; font-weight: 400; color: var(--ink-2); font-size: 24px; }
+.fail .out { margin-top: auto; padding-top: 22px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 700; }
+.fail .out .tag { font-size: 20px; }
+.safe { margin-top: 46px; text-align: center; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; }
+
+/* ===========================================
+   23 · NEXT
+   =========================================== */
+.road { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.road .surface { padding: 38px 40px; min-height: 480px; }
+.road h3 { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 14px; }
+.road h3 small { font: 500 19px var(--mono); color: var(--ink-3); letter-spacing: 0; margin-left: auto; }
+.road ul { list-style: none; margin-top: 30px; display: grid; gap: 28px; }
+.road li { font-size: 28px; font-weight: 700; line-height: 1.25; }
+.road li small { display: block; margin-top: 6px; font-size: 23px; font-weight: 400; color: var(--ink-2); line-height: 1.35; }
+.gate { margin-top: 16px; display: grid; gap: 10px; }
+.gate div { display: grid; grid-template-columns: 110px 1fr 64px; align-items: center; gap: 12px; font: 500 18px var(--mono); color: var(--ink-2); }
+.gate .bar { height: 14px; }
+
+/* ===========================================
+   24-25 · DEMO + CLOSE
+   =========================================== */
+.s-demo { display: grid; grid-template-columns: 1fr 900px; gap: 60px; align-items: center; padding-top: 110px; }
+.s-demo h1 { font-size: 150px; }
+.s-demo .lede, .s-end .lede { margin-top: 40px; }
+.dq { display: grid; gap: 20px; }
+.dq .surface { padding: 26px 32px; display: flex; gap: 22px; align-items: center; border-radius: 28px; }
+.dq p { font-size: 27px; font-weight: 600; line-height: 1.3; }
+.dq p small { display: block; font: 500 19px var(--mono); color: var(--ink-3); margin-top: 6px; }
+.dq .n { font: 500 22px var(--mono); color: var(--blue); width: 40px; flex: none; }
+.s-end { display: grid; grid-template-columns: 1fr 760px; gap: 60px; align-items: center; padding-top: 110px; }
+.s-end h1 { font-size: 150px; }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+  <!-- ============ 01 · TITLE ============ -->
+  <section class="slide s-title">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <div>
+      <h1 class="kin">Ask the 5G standard. Get the <span class="hl auto" style="--h:.8">clause</span> back.</h1>
+      <p class="lede in" style="--d:.4;margin-top:44px;max-width:30ch">A chatbot that answers only from the 3GPP specs, cites every sentence, and says so when the answer isn't there.</p>
+      <div class="metas in" style="--d:.55">
+        <span class="meta">TS 23.501 V18.12.0 · TS 24.501 V18.14.0 · Release 18</span>
+        <span class="meta">INSAT · RT5 · Futurs réseaux mobiles · 2026–2027</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="surface panel back in">
+        <div class="src-h"><b>#1</b><span>TS 24.501 · V18.14.0</span><span class="sc">0.96</span></div>
+        <div class="src-t">§A.1 Causes related to UE identification</div>
+        <div class="src-p">Cause #9: UE identity cannot be derived by the network.</div>
+      </div>
+      <div class="surface lift panel front in">
+        <div class="q">What does cause #9 mean in 5GMM?</div>
+        <div class="ans">5GMM cause #9 means “UE identity cannot be derived by the network”. <span class="chip">TS 24.501 §A.1</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 · THE STANDARD IS HUGE ============ -->
+  <section class="slide s-huge" data-chapter="Context">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">The 5G standard is <span class="hl auto">huge</span>.</h2>
+    <p class="lede in" style="--d:.4">Over a thousand pages of dense technical English.</p>
+    <div class="huge-l">
+      <p data-step="1">A question needs <span class="hl" data-hl>one line</span> of it.</p>
+      <p data-step="2">And that line must be exact.<small>A wrong timer or cause code is a wrong implementation, so every answer has to show its clause.</small></p>
+    </div>
+    <div class="books">
+      <div class="book b1 in" style="--d:.4"><div class="sheet"></div><div class="sheet"></div><div class="sheet front"><span class="id">3GPP TS 23.501</span><h4>System architecture for the 5G System</h4><div class="ln"><i></i><i style="width:82%"></i><i></i><i style="width:64%"></i><i></i><i style="width:88%"></i><i style="width:70%"></i></div><span class="v">V18.12.0 · Release 18</span></div></div>
+      <div class="book b2 in" style="--d:.5"><div class="sheet"></div><div class="sheet"></div><div class="sheet front"><span class="id">3GPP TS 24.501</span><h4>NAS protocol for the 5G System</h4><div class="ln"><i style="width:90%"></i><i></i><i style="width:72%"></i><i></i><i class="hit" style="width:84%"></i><i style="width:58%"></i><i></i></div><span class="v">V18.14.0 · Release 18</span></div></div>
+      <div class="lens" data-step="1"><div class="handle"></div><div class="glass"><small>TS 24.501 §A.1</small><p>Cause #9: UE identity cannot be derived by the network</p></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 03 · LLM ALONE ============ -->
+  <section class="slide s-duel" data-chapter="Context">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">An LLM alone sounds right. In telecom, that's a <span class="hl auto" style="--h:.9">bug</span>.</h2>
+    <div class="ask in" style="--d:.5"><span>Question</span>What does cause #9 mean in 5GMM?</div>
+    <div class="duel">
+      <div class="surface card bad" data-step="1">
+        <h3><i style="background:var(--mute)"></i>A model on its own</h3>
+        <p><span class="strike">Cause #9 means the PLMN is not allowed, so the UE searches for another network.</span></p>
+        <div class="stamp" data-step="2">Not what the spec says</div>
+        <div class="note">Illustrative · fluent, confident, no source</div>
+      </div>
+      <div class="surface card good blue" data-step="3">
+        <h3><i style="background:var(--blue)"></i>Our chatbot, reading the spec</h3>
+        <p>Cause #9 means “<span class="hl" data-hl>UE identity cannot be derived by the network</span>”. <span class="chip">TS 24.501 §A.1</span></p>
+        <div class="note">Every sentence cited, every citation checked</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 · WHAT RAG IS ============ -->
+  <section class="slide s-rag" data-chapter="Context">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <svg class="links">
+      <path class="draw grey static" data-link="#r-q:r #r-lib:l"/>
+      <path class="draw" data-step="1" data-link="#r-lib:r #r-llm:l"/>
+      <path class="draw" data-step="2" data-link="#r-llm:r #r-out:l"/>
+      <path class="draw dots" data-step="3" data-link="#r-llm:b #r-ref-ic:t" data-gap="12" style="stroke-dasharray:1 12;stroke-width:5"/>
+    </svg>
+    <h2 class="kin">The fix: let the model <span class="hl auto">read</span> first.</h2>
+    <p class="lede in" style="--d:.4">Retrieval-Augmented Generation (RAG): an open-book exam instead of a closed-book one.</p>
+    <div class="rag">
+      <div class="in" style="--d:.5"><span class="step-l">Question</span><div class="surface rq" id="r-q">What does cause #9 mean in 5GMM?</div></div>
+      <div class="in" style="--d:.6"><span class="step-l">1 · Retrieve</span>
+        <div class="surface lib" id="r-lib">
+          <div class="grid">
+            <i></i><i></i><i class="pick" style="--k:0"></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i><i class="pick" style="--k:1"></i><i></i><i></i><i></i>
+            <i></i><i class="pick" style="--k:2"></i><i></i><i></i><i></i><i></i><i class="pick" style="--k:3"></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i class="pick" style="--k:4"></i><i></i><i></i><i></i><i class="pick" style="--k:5"></i>
+          </div>
+          <div class="cap"><span>7,689 spec passages</span><b>6 picked</b></div>
+        </div>
+      </div>
+      <div data-step="1" style="--sd:.35"><span class="step-l">2 · Generate</span>
+        <div class="surface llm" id="r-llm"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span><b>LLM</b><span>reads only those 6</span></div>
+      </div>
+      <div data-step="2"><span class="step-l">Answer</span><div class="surface blue rout" id="r-out"><span class="t">Cause #9 means “UE identity cannot be derived by the network”. <span class="chip">TS 24.501 §A.1</span></span></div></div>
+      <div class="rref" id="r-ref" data-step="3"><span class="ic grey" id="r-ref-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span><span>Nothing relevant in the 6? It answers exactly: <b>“I could not find this information in the documents.”</b></span></div>
+    </div>
+  </section>
+
+  <!-- ============ 05 · TELCOAI ============ -->
+  <section class="slide s-telco" data-chapter="Context">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">We started from <span class="hl auto">TelcoAI</span>.</h2>
+    <p class="lede in" style="--d:.4">A published RAG system for 3GPP specs, by AWS and Bouygues Telecom.</p>
+    <div class="cmp">
+      <span></span>
+      <span class="h in" style="--d:.5">Chunking</span><span class="h in" style="--d:.55">Routing</span><span class="h in" style="--d:.6">Merging results</span><span class="h in" style="--d:.65">Reranking</span><span class="h in" style="--d:.7">Answering</span>
+      <span class="rl in" style="--d:.5">TelcoAI</span>
+      <div class="cell theirs in" style="--d:.55">By section</div>
+      <div class="cell theirs in" style="--d:.6">LLM picks the spec</div>
+      <div class="cell theirs in" style="--d:.65">Weighted sum of scores</div>
+      <div class="cell theirs in" style="--d:.7">Cross-encoder</div>
+      <div class="cell theirs in" style="--d:.75">Free-form<small>temperature 0.7</small></div>
+      <span></span>
+      <div class="rel" data-step="1" style="grid-column:2/-1"><span>same</span><span>same</span><span class="c">changed</span><span>same</span><span class="c">changed</span></div>
+      <span class="rl" data-step="1">Ours</span>
+      <div class="cell" data-step="1" style="--sd:.05">By section</div>
+      <div class="cell" data-step="1" style="--sd:.1">LLM picks the spec</div>
+      <div class="cell new" data-step="1" style="--sd:.15">Merge by rank<small>RRF</small></div>
+      <div class="cell" data-step="1" style="--sd:.2">Cross-encoder</div>
+      <div class="cell new" data-step="1" style="--sd:.25">Exact refusal + checked citations<small>temperature 0</small></div>
+    </div>
+    <p class="telco-say" data-step="2">We changed what the brief is strict about: refusals, citations, reproducible runs.</p>
+  </section>
+
+  <!-- ============ 06 · TWO SPECS ============ -->
+  <section class="slide s-corpus" data-chapter="Corpus">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Two specs, one <span class="hl auto">system</span>.</h2>
+    <p class="lede in" style="--d:.4">The 5G standard is written as numbered Technical Specifications (TS). We use two.</p>
+    <div class="specs">
+      <div class="surface spec in" style="--d:.5">
+        <div class="id"><b>TS 23.501</b> · Stage 2 · V18.12.0 · 1,079 sections</div>
+        <h3><span>The blueprint:</span> which parts the 5G core has, and what each one does.</h3>
+        <div class="viz">
+          <div class="arch">
+            <div class="nf ue"><b>UE</b><small>the phone</small></div><div class="ln6"><span>N1</span></div>
+            <div class="nf"><b>AMF</b><small>access</small></div><div class="ln6"><span>N11</span></div>
+            <div class="nf"><b>SMF</b><small>sessions</small></div><div class="ln6"><span>N4</span></div>
+            <div class="nf"><b>UPF</b><small>user data</small></div>
+          </div>
+          <p class="cap6">Network functions, their roles and the interfaces between them.</p>
+        </div>
+      </div>
+      <div class="surface spec in" style="--d:.6">
+        <div class="id"><b>TS 24.501</b> · Stage 3 · V18.14.0 · 1,370 sections</div>
+        <h3><span>The script:</span> the exact messages the phone and the core exchange.</h3>
+        <div class="viz">
+          <div class="seq">
+            <div class="who"><span>UE</span><span>AMF</span></div>
+            <div class="msg r" data-step="1"><b>REGISTRATION REQUEST</b><small>the phone starts timer T3510</small><i></i></div>
+            <div class="msg l" data-step="2"><b>REGISTRATION REJECT · cause #9</b><small>“UE identity cannot be derived by the network”</small><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="bridge" data-step="3">A registration question needs both · what happens <b>§5.3.2</b> + the exact messages <b>§5.5.1.2</b></div>
+    </div>
+  </section>
+
+  <!-- ============ 07 · CHUNKING ============ -->
+  <section class="slide s-chunk" data-chapter="Corpus">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <svg class="links"><path class="draw" data-step="6" data-link="#c-card:r #c-ans:l"/></svg>
+    <h2 class="kin">Cut along the <span class="hl auto">sections</span>.</h2>
+    <div class="line5">
+      <div class="wire"><i id="c-fill"></i></div>
+      <div class="nd lit in" style="--d:.4"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><b>Official files</b><span>from 3GPP, versions checked</span></div>
+      <div class="nd" data-step="1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg></span><b>Plain text</b><span>Word → Markdown</span></div>
+      <div class="nd" data-step="2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>2,449 sections</b><span>one per numbered heading</span></div>
+      <div class="nd" data-step="3"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><b>7,689 chunks</b><span>200 words at most</span></div>
+      <div class="nd" data-step="4"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><b>Index</b><span>by meaning + by keyword</span></div>
+    </div>
+    <div class="surface lift chunk" id="c-card" data-step="5">
+      <div class="l1"><span class="lab" id="c-lab">[TS 24.501 §A.1]</span>Causes related to UE identification</div>
+      <div class="crumb">Annex A › Cause values for 5GS mobility management › A.1</div>
+      <div class="body">Cause #3 – Illegal UE … Cause #6 – Illegal ME … <b style="color:var(--ink)">Cause #9 – UE identity cannot be derived by the network</b> …</div>
+    </div>
+    <div class="cited" data-step="6">
+      <div class="surface blue" id="c-ans"><div class="ans">Cause #9 means “UE identity cannot be derived by the network”. <span class="chip" id="c-chip">TS 24.501 §A.1</span></div></div>
+      <p class="say">Every chunk carries its label. The model copies it into the answer: <b>that is a citation.</b></p>
+    </div>
+  </section>
+
+  <!-- ============ 08 · PIPELINE OVERVIEW ============ -->
+  <section class="slide s-flow" data-chapter="Pipeline">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">One question, <span class="hl auto" style="--h:.6">seven</span> stages.</h2>
+    <div class="flow">
+      <div class="wire"><i id="p-fill"></i><span class="packet" id="p-pkt"></span></div>
+      <div class="node" data-step="1" style="left:7%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v3a6 6 0 0 0 6 6h3"/><circle cx="18" cy="6" r="3"/><path d="M9 6h6"/></svg></span><h4>Route</h4></div>
+      <div class="node" data-step="2" style="left:21.33%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><h4>Search</h4></div>
+      <div class="node" data-step="3" style="left:35.67%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M20 4l-8 8v8"/></svg></span><h4>Fuse</h4></div>
+      <div class="node" data-step="4" style="left:50%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h5"/></svg></span><h4>Rerank</h4></div>
+      <div class="node" data-step="5" style="left:64.33%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h7M14 7h7M3 17h7M14 17h7"/><circle cx="12" cy="7" r="2"/><circle cx="12" cy="17" r="2"/></svg></span><h4>Balance</h4></div>
+      <div class="node" data-step="6" style="left:78.67%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span><h4>Generate</h4></div>
+      <div class="node" data-step="7" style="left:93%"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span><h4>Check</h4></div>
+    </div>
+    <div class="caption">
+      <div class="cap" data-c="1"><b>Pick the right spec.</b><span>Stage 2, Stage 3, or both.</span></div>
+      <div class="cap" data-c="2"><b>Search two ways.</b><span>By meaning, and by exact keywords.</span></div>
+      <div class="cap" data-c="3"><b>Merge the two result lists.</b><span>The best 30 go on.</span></div>
+      <div class="cap" data-c="4"><b>Re-read the 30.</b><span>A second model scores each one against the question.</span></div>
+      <div class="cap" data-c="5"><b>Share the space between specs.</b><span>So one spec can't crowd out the other.</span></div>
+      <div class="cap" data-c="6"><b>Answer from the top 6.</b><span>Or refuse, with one exact sentence.</span></div>
+      <div class="cap" data-c="7"><b>Verify every citation.</b><span>In code, not by trusting the model.</span></div>
+    </div>
+    <div class="surface result blue" data-step="8">Cause #9 means “<span class="hl" data-hl>UE identity cannot be derived by the network</span>”. <span class="chip">TS 24.501 §A.1</span> <span class="chip">TS 24.501 §4.4.4.3</span></div>
+  </section>
+
+  <!-- ============ 09 · ROUTE ============ -->
+  <section class="slide s-route" data-chapter="Pipeline">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <svg class="links">
+      <path class="draw w1" data-step="1" data-link="#q1:r #t24:l"/>
+      <path class="draw w2" data-step="2" data-link="#q2:r #t23:l"/>
+      <path class="draw" data-step="3" data-link="#q3:r #t23:l"/>
+      <path class="draw" data-step="3" data-link="#q3:r #t24:l"/>
+    </svg>
+    <h2 class="kin">Route: which spec <span class="hl auto" style="--h:.6">answers</span>?</h2>
+    <p class="lede in" style="--d:.4">A small LLM call reads the question and names the specs to search.</p>
+    <div class="route">
+      <div class="surface qcard k1" id="q1" data-step="1" style="top:0"><p>What does cause #9 mean in 5GMM?</p><code>→ 24.501</code></div>
+      <div class="surface qcard k2" id="q2" data-step="2" style="top:220px"><p>What are the main responsibilities of the AMF?</p><code>→ 23.501</code></div>
+      <div class="surface qcard k3" id="q3" data-step="3" style="top:440px"><p>Describe registration and the NAS messages between the UE and the AMF.</p><code>→ 23.501 + 24.501</code></div>
+      <div class="surface target t23 in" id="t23" style="--d:.5"><span class="id">TS 23.501 · Stage 2</span><b>The blueprint</b></div>
+      <div class="surface target t24 in" id="t24" style="--d:.6"><span class="id">TS 24.501 · Stage 3</span><b>The script</b></div>
+    </div>
+  </section>
+
+  <!-- ============ 10 · SEARCH ============ -->
+  <section class="slide s-search" data-chapter="Pipeline">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Search <span class="hl auto" style="--h:.5">two ways</span>.</h2>
+    <div class="pair">
+      <div class="surface" data-step="1">
+        <h3>By meaning</h3><div class="meta">embeddings · bge-m3</div>
+        <p class="how">Turns each text into numbers, so passages with <b>similar meaning</b> end up close, even in other words.</p>
+        <div class="rankb"><div class="lbl">Where the right section, §A.1, lands</div><div class="ladder"><i style="--k:1">1</i><i style="--k:2">2</i><i style="--k:3">3</i><i style="--k:4">4</i><i style="--k:5">5</i><i style="--k:6">6</i><i style="--k:7">7</i><i style="--k:8">8</i><i style="--k:9">9</i><i style="--k:10">10</i><i class="hit" style="--k:11">11</i><b style="grid-column:11;justify-self:end">§A.1 · rank 11</b></div></div>
+      </div>
+      <div class="surface" data-step="2">
+        <h3>By keyword</h3><div class="meta">BM25 · our 3GPP tokenizer</div>
+        <p class="how">Looks for the <b>exact words</b>. Our tokenizer keeps codes whole, so “#9” stays “#9”.</p>
+        <div class="toks"><span>cause</span><span class="lost">#</span><span class="lost">9</span><em>standard → ours</em><span>cause</span><span class="keep">#9</span></div>
+        <div class="rankb"><div class="lbl">Where the right section, §A.1, lands</div><div class="ladder"><i style="--k:1">1</i><i style="--k:2">2</i><i class="hit" style="--k:3">3</i><i style="--k:4">4</i><i style="--k:5">5</i><i style="--k:6">6</i><i style="--k:7">7</i><i style="--k:8">8</i><i style="--k:9">9</i><i style="--k:10">10</i><i style="--k:11">11</i><b style="grid-column:3">§A.1 · rank 3</b></div></div>
+      </div>
+    </div>
+    <p class="verdict" data-step="3">Each one finds what the other misses, so we keep <span class="hl" data-hl>both lists</span>.</p>
+  </section>
+
+  <!-- ============ 11 · FUSE + RERANK ============ -->
+  <section class="slide s-rank" data-chapter="Pipeline">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Fuse, then <span class="hl auto" style="--h:.5">rerank</span>.</h2>
+    <div class="rank-l">
+      <div class="blk f in" style="--d:.4"><h3><i>1</i>Fuse the two lists</h3><p>A vote on ranks: a passage near the top of either list moves up. 30 candidates go on.</p><code>score = Σ 1 / (60 + rank)</code></div>
+      <div class="blk r" data-step="1"><h3><i>2</i>Rerank the 30</h3><p>A second model reads the question and each passage together, and scores the match from 0 to 1.</p></div>
+    </div>
+    <div class="board in" style="--d:.5">
+      <div class="head"><span>After fusion · top 4 of 30 · fusion score</span><span>After reranking · top 4 · match score</span></div>
+      <div class="surface rrow" style="--a:0;--b:3;--f:.96;--r:.182"><div class="rk"><span>1</span><span>4</span></div><div class="tt"><b>5GMM cause</b><span>§9.11.3.2</span></div><div class="sc"><div class="n"><span>0.0307</span><span>0.18</span></div><div class="track"><i></i></div></div></div>
+      <div class="surface rrow" style="--a:1;--b:2;--f:.91;--r:.235"><div class="rk"><span>2</span><span>3</span></div><div class="tt"><b>Extended 5GMM cause</b><span>§9.11.3.109</span></div><div class="sc"><div class="n"><span>0.0291</span><span>0.23</span></div><div class="track"><i></i></div></div></div>
+      <div class="surface rrow out-b" style="--a:2;--b:2;--f:.906;--r:0"><div class="rk"><span>3</span><span></span></div><div class="tt"><b>Causes related to invalid messages</b><span>§A.4</span></div><div class="sc"><div class="n"><span>0.0290</span><span></span></div><div class="track"><i></i></div></div></div>
+      <div class="surface rrow gold" style="--a:3;--b:0;--f:.903;--r:.962"><div class="rk"><span>4</span><span>1</span></div><div class="tt"><b>Causes related to UE identification</b><span>§A.1 · the right section</span></div><div class="sc"><div class="n"><span>0.0289</span><span>0.96</span></div><div class="track"><i></i></div></div></div>
+      <div class="surface rrow out-a" style="--a:1;--b:1;--f:0;--r:.49"><div class="rk"><span></span><span>2</span></div><div class="tt"><b>Service request not accepted</b><span>§5.6.1.5</span></div><div class="sc"><div class="n"><span></span><span>0.49</span></div><div class="track"><i></i></div></div></div>
+      <div class="foot"><span>Almost a tie: the right section is only #4.</span><span>A clear winner: the right section is #1, at 0.96.</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 12 · GENERATE + CHECK ============ -->
+  <section class="slide s-gen" data-chapter="Pipeline">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <svg class="links">
+      <path class="draw" data-step="2" data-link="#g-c1:b #g-p1:t" data-gap="8"/>
+      <path class="draw" data-step="2" data-link="#g-c2:b #g-p5:t" data-gap="8" style="--sd:.15"/>
+    </svg>
+    <h2 class="kin">Answer only from the <span class="hl auto" style="--h:.7">passages</span>.</h2>
+    <div class="rules">
+      <div class="rule in" style="--d:.4"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></span><p>Read only the 6 passages<small>Gemini Flash-Lite, temperature 0</small></p></div>
+      <div class="rule in" style="--d:.5"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7H5v10h4M15 7h4v10h-4"/></svg></span><p>End every sentence with a label<small>like [TS 24.501 §A.1]</small></p></div>
+      <div class="rule in" style="--d:.6"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span><p>Not in the passages? Refuse<small>with one exact sentence</small></p></div>
+    </div>
+    <div class="gen-r">
+      <div class="surface blue" data-step="1">
+        <div class="ans">5GMM cause #9 means “UE identity cannot be derived by the network”. <span class="chip" id="g-c1">TS 24.501 §A.1</span> <span class="chip" id="g-c2">TS 24.501 §4.4.4.3</span></div>
+      </div>
+      <div class="given" data-step="2">
+        <div class="row"><span class="hit" id="g-p1">§A.1</span><span>§5.6.1.5</span><span>§9.11.3.109</span><span>§9.11.3.2</span><span class="hit" id="g-p5">§4.4.4.3</span><span>§5.3.1.3</span></div>
+        <div class="meta">The 6 passages it was given</div>
+        <div class="verdict2"><span class="ic" style="width:48px;height:48px;border-radius:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>Both citations point to a given passage: valid.</div>
+      </div>
+      <div class="ghost" data-step="3"><span class="x">§5.5.1.2</span>A label it wasn't given would be flagged as invalid.</div>
+    </div>
+  </section>
+
+  <!-- ============ 13 · REFUSAL ============ -->
+  <section class="slide s-refuse" data-chapter="Pipeline">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <svg class="links">
+      <path class="draw" data-step="1" data-link="#rf-q:r #rf-pass:l"/>
+      <path class="draw" data-step="2" data-link="#rf-pass:r #rf-card:l"/>
+    </svg>
+    <h2 class="kin">Not in the specs? It <span class="hl auto" style="--h:.6">says so</span>.</h2>
+    <div class="ref3">
+      <div class="in" style="--d:.4"><span class="step-l">Question</span>
+        <div class="surface rq2" id="rf-q"><p>Which RRC measurement events can be configured for NR measurement reporting?</p><div class="why13">RRC is defined in <b>TS 38.331</b>, a spec we did not index.</div></div>
+      </div>
+      <div data-step="1"><span class="step-l">The 6 passages search returns</span>
+        <div class="surface plist" id="rf-pass">
+          <div><b>23.501 §5.8.5.5</b><span>Usage <mark>Reporting</mark> Rule</span></div>
+          <div><b>24.501 §4.5.6</b><span>Access categories and <mark>RRC</mark> establishment</span></div>
+          <div><b>23.501 §5.4.7</b><span>NG-RAN location <mark>reporting</mark></span></div>
+          <div><b>24.501 §5.3.1.4</b><span>5GMM-CONNECTED mode with <mark>RRC</mark> inactive</span></div>
+          <div><b>23.501 §5.8.5.5</b><span>Usage <mark>Reporting</mark> Rule, part 2</span></div>
+          <div><b>24.501 §4.5.1</b><span>General</span></div>
+        </div>
+        <p class="under">Same words, wrong topic: the answer isn't there.</p>
+      </div>
+      <div data-step="2"><span class="step-l">Answer</span>
+        <div class="refcard" id="rf-card"><p>“I could not find this information in the documents.”</p></div>
+        <div class="refstat" data-step="3"><b>3/3</b><span>out-of-corpus test questions<br>refused with this exact sentence</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 14 · HEXAGON ============ -->
+  <section class="slide s-hex" data-chapter="Design">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <svg class="links">
+      <path class="draw" data-step="3" data-link="#h-d1:r #h-core:l" data-gap="0"/>
+      <path class="draw" data-step="3" data-link="#h-d2:r #h-core:l" data-gap="0" style="--sd:.08"/>
+      <path class="draw" data-step="3" data-link="#h-d3:r #h-core:l" data-gap="0" style="--sd:.16"/>
+      <path class="draw" data-step="1" data-link="#h-core:r #h-p1:l" data-gap="0"/>
+      <path class="draw" data-step="1" data-link="#h-core:r #h-p2:l" data-gap="0" style="--sd:.06"/>
+      <path class="draw" data-step="1" data-link="#h-core:r #h-p3:l" data-gap="0" style="--sd:.12"/>
+      <path class="draw" data-step="1" data-link="#h-core:r #h-p4:l" data-gap="0" style="--sd:.18"/>
+      <path class="draw" data-step="1" data-link="#h-core:r #h-p5:l" data-gap="0" style="--sd:.24"/>
+      <path class="draw grey" data-step="2" data-link="#h-p1:r #h-a1:l" data-gap="0"/>
+      <path class="draw grey" data-step="2" data-link="#h-p2:r #h-a2:l" data-gap="0" style="--sd:.06"/>
+      <path class="draw grey" data-step="2" data-link="#h-p3:r #h-a3:l" data-gap="0" style="--sd:.12"/>
+      <path class="draw grey" data-step="2" data-link="#h-p4:r #h-a4:l" data-gap="0" style="--sd:.18"/>
+      <path class="draw grey" data-step="2" data-link="#h-p5:r #h-a5:l" data-gap="0" style="--sd:.24"/>
+    </svg>
+    <h2 class="kin">Built to <span class="hl auto">swap</span> parts.</h2>
+    <div class="drv" data-step="3">
+      <span class="colh">Who uses it</span>
+      <div class="pill" id="h-d1"><span class="ic grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg></span>CLI</div>
+      <div class="pill" id="h-d2"><span class="ic grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></span><span>Web demo<small>React → FastAPI</small></span></div>
+      <div class="pill" id="h-d3"><span class="ic grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Evaluation</div>
+    </div>
+    <div class="hex in" id="h-core" style="--d:.4"><div class="shape"></div><div class="txt"><b>Core</b><span>Pipeline<br>Retriever · Generator</span><small>no network calls inside</small></div></div>
+    <div class="adapters">
+      <div class="hdr"><span class="colh" data-step="1" style="text-align:center">Port (interface)</span><span class="colh" data-step="2">Adapter (technology)</span></div>
+      <div class="arow2"><div class="port" id="h-p1" data-step="1">Embedder</div><div class="pill" id="h-a1" data-step="2">bge-m3<small>Cloudflare</small></div></div>
+      <div class="arow2"><div class="port" id="h-p2" data-step="1" style="--sd:.06">Reranker</div><div class="pill" id="h-a2" data-step="2" style="--sd:.06">bge-reranker<small>Cloudflare</small></div></div>
+      <div class="arow2"><div class="port" id="h-p3" data-step="1" style="--sd:.12">ChatModel</div><div class="pill sw" id="h-a3" data-step="2" style="--sd:.12"><span class="swap"><span>Gemini</span><span>Groq</span></span><small>chat API</small></div></div>
+      <div class="arow2"><div class="port" id="h-p4" data-step="1" style="--sd:.18">VectorIndex</div><div class="pill" id="h-a4" data-step="2" style="--sd:.18">ChromaDB<small>on disk</small></div></div>
+      <div class="arow2"><div class="port" id="h-p5" data-step="1" style="--sd:.24">LexicalIndex</div><div class="pill" id="h-a5" data-step="2" style="--sd:.24">BM25<small>in memory</small></div></div>
+    </div>
+    <div class="hexsay" data-step="4">
+      <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Swap a model in one place</span>
+      <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Every stage is a config switch</span>
+      <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>489 tests run offline, with fakes</span>
+    </div>
+  </section>
+
+  <!-- ============ 15 · CHOICES ============ -->
+  <section class="slide s-choice" data-chapter="Design">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Every choice has a <span class="hl auto">reason</span>.</h2>
+    <div class="grid4">
+      <div class="surface" data-step="1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><div><h3>Chunks of 200 words</h3><p>The reranker only reads 512 tokens. A 200-word chunk fits whole.</p></div><div class="viz"><span>chunk</span><div class="bar"><i style="--v:.62"></i></div><span>512 tokens</span></div></div>
+      <div class="surface" data-step="2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M20 4l-8 8v8"/></svg></span><div><h3>Merge by rank, not score</h3><p>The two searches score on different scales. Ranks are comparable.</p></div><div class="viz"><span class="tag">keyword ≈ 12</span><span class="tag">meaning ≈ 0.6</span><span class="tag blue">→ rank 1, 2, 3</span></div></div>
+      <div class="surface" data-step="3"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><div><h3>Temperature 0 + a cache</h3><p>Same question, same answer. The demo replays without internet.</p></div><div class="viz"><span class="tag">run 1 · §A.1</span>=<span class="tag">run 2 · §A.1</span></div></div>
+      <div class="surface" data-step="4"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></span><div><h3>bge-m3 embeddings</h3><p>Free on Cloudflare, reads long text. Multilingual: a stated deviation from the brief.</p></div><div class="viz"><span class="tag">free tier</span><span class="tag">8k-token input</span><span class="tag">multilingual</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 16 · EVIDENCE ============ -->
+  <section class="slide s-evid" data-chapter="Design">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Two decisions the <span class="hl auto">data</span> made.</h2>
+    <div class="ev">
+      <div class="surface" data-step="1">
+        <h3>Router: keyword rules → an LLM</h3><p>Questions sent to exactly the right spec(s)</p>
+        <div class="hbar"><div class="lb"><span>Keyword rules</span><b>13<small> /27</small></b></div><div class="bar soft"><i style="--v:.481"></i></div></div>
+        <div class="hbar"><div class="lb"><span>LLM router</span><b>23<small> /27</small></b></div><div class="bar"><i style="--v:.852"></i></div></div>
+        <p class="say">The rules sent many one-spec questions to both specs.</p>
+      </div>
+      <div class="surface" data-step="2">
+        <h3>Prompt: TelcoAI's → our strict one</h3><p>Out-of-corpus questions refused with the exact sentence</p>
+        <div class="hbar"><div class="lb"><span>TelcoAI prompt</span><b>0<small> /3</small></b></div><div class="dots3"><i></i><i></i><i></i></div></div>
+        <div class="hbar"><div class="lb"><span>Strict prompt</span><b>3<small> /3</small></b></div><div class="dots3"><i class="f"></i><i class="f"></i><i class="f"></i></div></div>
+        <p class="say">TelcoAI's prompt declines in its own words, not the exact sentence.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 17 · TEST SET ============ -->
+  <section class="slide s-test" data-chapter="Evaluation">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin"><span class="hl auto" style="--h:.3">30</span> questions, written from the specs.</h2>
+    <div class="trows">
+      <div class="surface trow" data-step="1"><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="k"><b>10 · Stage 2</b><span>TS 23.501 only</span></div><div class="ex">“Between which entities are the N2, N3 and N4 interfaces defined?”</div></div>
+      <div class="surface trow" data-step="2"><div class="dots" style="--c:var(--blue)"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="k"><b>10 · Stage 3</b><span>TS 24.501 only</span></div><div class="ex">“What does cause #9 mean in 5GMM?”</div></div>
+      <div class="surface trow" data-step="3"><div class="dots"><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i></div><div class="k"><b>7 · Both specs</b><span>cross-spec</span></div><div class="ex">“Describe the registration procedure and the NAS messages between the UE and the AMF.”</div></div>
+      <div class="surface trow" data-step="4"><div class="dots"><i class="o"></i><i class="o"></i><i class="o"></i></div><div class="k"><b>3 · Not in the specs</b><span>must be refused</span></div><div class="ex">“Which energy-harvesting device types are defined for ambient IoT in Release 19?”</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 18 · METRICS ============ -->
+  <section class="slide s-metric" data-chapter="Evaluation">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Three checks on every <span class="hl auto">answer</span>.</h2>
+    <div class="grid3">
+      <div class="surface" data-step="1">
+        <h3>Did the right section come back?</h3><div class="nm">recall@5</div>
+        <div class="viz"><div>1 · §9.11.3.2</div><div class="g">2 · §A.1 · right section<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div>3 · §5.6.1.5</div><div>4 · §A.4</div><div>5 · §4.4.4.3</div></div>
+        <div class="foot"><p class="d">Is it in the top 5?</p><span class="tag">no LLM</span></div>
+      </div>
+      <div class="surface" data-step="2">
+        <h3>Is every citation real?</h3><div class="nm">citation validity</div>
+        <div class="viz"><div class="g">§A.1 · was given<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div class="g">§4.4.4.3 · was given<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div></div>
+        <div class="foot"><p class="d">Was each cited label among the 6 passages?</p><span class="tag">no LLM</span></div>
+      </div>
+      <div class="surface" data-step="3">
+        <h3>Is every claim backed?</h3><div class="nm">faithfulness · RAGAS</div>
+        <div class="viz"><div class="g">claim 1 · in the passages<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div class="g">claim 2 · in the passages<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div>claim 3 · not found</div></div>
+        <div class="foot"><p class="d">Share of claims the passages support.</p><span class="tag blue">LLM judge</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 19 · HEADLINE RESULTS ============ -->
+  <section class="slide s-res" data-chapter="Results">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">What we <span class="hl auto">measured</span>.</h2>
+    <div class="tiles">
+      <div class="surface tile dark" data-step="1"><div class="big">0</div><div class="viz"><div class="bar"><i style="--v:1"></i></div></div><h4>invalid citations</h4><p>all 379 citations in 210 answers point to a given passage</p></div>
+      <div class="surface tile" data-step="2"><div class="big">3<small>/3</small></div><div class="viz ring3"><i></i><i></i><i></i></div><h4>exact refusals</h4><p>on the questions the specs can't answer</p></div>
+      <div class="surface tile" data-step="3"><div class="big" data-count="0.802" data-dec="3">0.802</div><div class="viz"><div class="bar"><i style="--v:.802"></i></div></div><h4>recall@5</h4><p>the right section comes back in the top 5</p></div>
+      <div class="surface tile" data-step="4"><div class="big" data-count="0.938" data-dec="3">0.938</div><div class="viz"><div class="bar"><i style="--v:.938"></i></div></div><h4>faithfulness</h4><p>claims backed by the passages</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 20 · WHAT EACH PART ADDS ============ -->
+  <section class="slide s-abl" data-chapter="Results">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">What each part <span class="hl auto">really</span> adds.</h2>
+    <p class="lede in" style="--d:.4">Turn one part off, keep the rest, and compare recall@5.</p>
+    <div class="abl">
+      <div class="surface arow" data-step="1"><h4>Routing<small>cross-spec questions</small></h4><div class="track"><div class="bar" style="--w:640"><i style="--v:1"></i></div><b>+0.214</b></div><p>The biggest gain, where both specs are needed.</p></div>
+      <div class="surface arow" data-step="2"><h4>Reranker<small>all questions</small></h4><div class="track"><div class="bar" style="--w:168"><i style="--v:1"></i></div><b>+0.056</b></div><p>Puts the right section higher.</p></div>
+      <div class="surface arow zero" data-step="3"><h4>Keyword search<small>with the reranker on</small></h4><div class="track"><div class="bar" style="--w:6"><i style="--v:1"></i></div><b>+0.000</b></div><p>The reranker already recovers what it finds.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 21 · WEAK SPOT ============ -->
+  <section class="slide s-weak" data-chapter="Results">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">Cross-spec questions are the <span class="hl auto" style="--h:.9">weak spot</span>.</h2>
+    <div class="cols">
+      <div class="col" style="--v:.875;--k:0"><div class="v">0.875</div><div class="pillar"></div><b>One spec</b><span>recall@5</span></div>
+      <div class="col c2" style="--v:.595;--k:1"><div class="v">0.595</div><div class="pillar"></div><b>Both specs</b><span>recall@5</span></div>
+    </div>
+    <div class="why">
+      <div class="surface" data-step="1">
+        <h3>The brief's registration question</h3>
+        <p>The step-by-step call flow is written in TS 23.502, which is not in our corpus.</p>
+        <div class="specrow">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>23.501</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>24.501</span>
+          <span class="miss">23.502 · missing</span>
+        </div>
+      </div>
+      <p class="after" data-step="2">It answers the part it can, and names what's missing.</p>
+    </div>
+  </section>
+
+  <!-- ============ 22 · WHERE IT FAILS ============ -->
+  <section class="slide s-fail" data-chapter="Limits">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">When it fails, it fails <span class="hl auto" style="--h:.8">safe</span>.</h2>
+    <div class="fails">
+      <div class="surface fail" data-step="1">
+        <h3><span class="ic grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg></span>Big tables</h3>
+        <p class="ex">“What does the 5QI 1 row say?”<small>The table is split over many chunks. The one row needed is not in the 6.</small></p>
+        <div class="out"><span class="tag ink">Refused</span>instead of guessing</div>
+      </div>
+      <div class="surface fail" data-step="2">
+        <h3><span class="ic grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7h10M7 17h10M4 4v16M20 4v16"/></svg></span>Cross-spec</h3>
+        <p class="ex">“Describe registration and its NAS messages.”<small>Part of the answer lives in TS 23.502.</small></p>
+        <div class="out"><span class="tag ink">Partial</span>and says what's missing</div>
+      </div>
+      <div class="surface fail" data-step="3">
+        <h3><span class="ic grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v3a6 6 0 0 0 6 6h3"/></svg></span>Over-routing</h3>
+        <p class="ex">A NAS-only question sent to both specs.<small>Half of the 6 passages come from the wrong spec.</small></p>
+        <div class="out"><span class="tag ink">Wrong section</span>but cited honestly</div>
+      </div>
+    </div>
+    <p class="safe" data-step="4">It refuses or names the gap. It never <span class="hl" data-hl>invents a citation</span>.</p>
+  </section>
+
+  <!-- ============ 23 · NEXT ============ -->
+  <section class="slide s-next" data-chapter="Limits">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <h2 class="kin">What we'd do <span class="hl auto">next</span>.</h2>
+    <div class="road">
+      <div class="surface blue" data-step="1">
+        <h3>Next<small>fix the gaps</small></h3>
+        <ul>
+          <li>One chunk per table row<small>so the 5QI row is found</small></li>
+          <li>Refuse before the LLM<small>when even the best passage scores low</small>
+            <div class="gate"><div><span>cause #9</span><div class="bar"><i style="--v:.96"></i></div><span>0.96</span></div><div><span>RRC</span><div class="bar soft"><i style="--v:.07"></i></div><span>0.07</span></div></div>
+          </li>
+        </ul>
+      </div>
+      <div class="surface" data-step="2">
+        <h3>Then<small>go wider</small></h3>
+        <ul>
+          <li>Add TS 23.502 and TS 33.501<small>procedures and security</small></li>
+          <li>Train the reranker on 3GPP text</li>
+          <li>A bigger test set, a second judge</li>
+        </ul>
+      </div>
+      <div class="surface" data-step="3">
+        <h3>Bonus<small>from the brief</small></h3>
+        <ul>
+          <li>Questions in French<small>bge-m3 is already multilingual</small></li>
+          <li>Release 17 vs Release 18</li>
+          <li>Follow-up questions<small>a conversation, not single turns</small></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 24 · DEMO ============ -->
+  <section class="slide s-demo" data-chapter="Demo">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <div>
+      <h1 class="kin">Let's <span class="hl auto" style="--h:.4">ask</span> it.</h1>
+      <p class="lede in" style="--d:.4;max-width:22ch">Live, on cached questions: same answers, no internet needed.</p>
+    </div>
+    <div class="dq">
+      <div class="surface" data-step="1"><span class="n">01</span><p>What does cause #9 mean in 5GMM?<small>then again with the reranker off</small></p></div>
+      <div class="surface" data-step="2"><span class="n">02</span><p>Registration across both specs<small>sources alternate between the two</small></p></div>
+      <div class="surface" data-step="3"><span class="n">03</span><p>What are the main responsibilities of the AMF?<small>a Stage 2 question</small></p></div>
+      <div class="surface" data-step="4"><span class="n">04</span><p>Which RRC message carries the NR measurement configuration?<small>not in our specs</small></p></div>
+    </div>
+  </section>
+
+  <!-- ============ 25 · CLOSE ============ -->
+  <section class="slide s-end" data-chapter="Demo">
+    <div class="room"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+    <div>
+      <h1 class="kin">Thank you. <span class="hl auto" style="--h:.6">Questions?</span></h1>
+      <p class="lede in" style="--d:.5;max-width:28ch">Answers from the specs, every sentence cited, and an honest “not found”.</p>
+    </div>
+    <div class="surface lift in" style="--d:.6;padding:40px 44px">
+      <div class="q">What does cause #9 mean in 5GMM?</div>
+      <div class="ans">5GMM cause #9 means “UE identity cannot be derived by the network”. <span class="chip">TS 24.501 §A.1</span></div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<script>
+/* HIGHLIGHTER: put the text in an inner span so its colour can sweep with the blue block */
+document.querySelectorAll('.hl').forEach((h) => {
+  const t = document.createElement('span'); t.className = 'hl-t';
+  while (h.firstChild) t.appendChild(h.firstChild);
+  h.appendChild(t);
+});
+
+/* KINETIC: wrap the words of .kin headings for the mask reveal (a highlighted phrase stays one unit) */
+document.querySelectorAll('.kin').forEach((h) => {
+  let w = 0;
+  const wrap = () => { const o = document.createElement('span'); o.className = 'wd'; const i = document.createElement('span'); i.style.setProperty('--w', w++); o.appendChild(i); return [o, i]; };
+  const walk = (node) => [...node.childNodes].forEach((n) => {
+    if (n.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) return frag.appendChild(document.createTextNode(part));
+        const [o, i] = wrap(); i.textContent = part; frag.appendChild(o);
+      });
+      n.replaceWith(frag);
+    } else if (n.nodeType === 1 && n.classList.contains('hl')) {
+      const [o, i] = wrap(); n.replaceWith(o); i.appendChild(n);
+    } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+  });
+  walk(h);
+});
+
+/* 07 · chunking: the wire fills to the current step */
+document.querySelector('.s-chunk').addEventListener('slide:step', (e) => {
+  document.getElementById('c-fill').style.transform = `scaleX(${Math.min(4, e.detail) / 4})`;
+});
+
+/* 08 · overview: wire, packet, current node and caption follow the stage */
+const sFlow = document.querySelector('.s-flow');
+sFlow.addEventListener('slide:step', (e) => {
+  const at = Math.min(7, e.detail), x = Math.max(0, at - 1) / 6;
+  document.getElementById('p-fill').style.transform = `scaleX(${x})`;
+  document.getElementById('p-pkt').style.left = x * 100 + '%';
+  sFlow.querySelectorAll('.node').forEach((n) => n.classList.toggle('cur', +n.dataset.step === at && e.detail < 8));
+  sFlow.querySelectorAll('.cap').forEach((c) => { const n = +c.dataset.c; c.classList.toggle('now', n === at); c.classList.toggle('past', n < at); });
+});
+</script>
+<script src="deck.js"></script>
+</body>
+</html>
